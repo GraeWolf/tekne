@@ -641,7 +641,7 @@ alone (AGENTS.md).
    `nvidia-drm` with XLibre's `modesetting` DDX instead of NVIDIA's, as the desktop's
    trial did. On the laptop X then keeps the GPU open for the whole session, so the
    idle GPU must still power off on battery and offload must still work, or HDMI
-   waits and DEC-041 records why.
+   waits and DEC-041 records why. It waits: Phase 18 didn't land (2026-11-14).
 3. **The NVIDIA GPU powers off on AC (P7, DEC-041).** TLP keeps it on when plugged in.
    A fix matches the GPU and its audio function by device (DEC-047), without changing
    the AMD audio that shares `snd_hda_intel`.
@@ -693,7 +693,9 @@ among them. Also:
 ### 10.6 Maintainer's answers (2026-11-06)
 - **X1, the desktop's branch:** not merged. Its findings (root X fails the same way;
   `modesetting` drives NVIDIA outputs) are in DEC-041's History. The branch stays on
-  GitHub until Phase 18 has taken its package change, then it's deleted.
+  GitHub until Phase 18 has taken its package change, then it's deleted. Phase 18
+  didn't land, so on 2026-11-14 the maintainer chose to delete it now, with the
+  local `laptop/phase17-merge`.
 - **X2, HDMI:** yes, as a laptop phase in 0.4 (Phase 18), with `nvidia.py` checking
   that an upgrade of `xserver-xlibre-common` leaves the diverted snippets alone.
 - **X3, NVIDIA-only machines:** 0.3's support stays, and the docs stop describing a
@@ -711,6 +713,8 @@ Phase numbers continue from §9.7.
 goes on the primary monitor only (polybar allows one); herbstluftwm's
 `auto_detect_monitors` is on, so monitors follow `xrandr`; and there's no external
 monitor for the laptop, so its multi-monitor check waits for Phase 18's HDMI port.
+Phase 18 didn't land, so on 2026-11-14 the maintainer moved that check to the USB-C
+port, with a borrowed monitor.
 - `tekne-bar` and `tekne-bar-watch` in `tekne-config` (DEC-047): one polybar per
   monitor, with the battery, backlight, Wi-Fi and wired modules only where the
   hardware has them, the tray on the primary monitor, and the bars restarted when
@@ -731,28 +735,29 @@ monitor for the laptop, so its multi-monitor check waits for Phase 18's HDMI por
   2026-11-06 with `tekne-config` `0.4~rc1~dev131.gfb0805b`: `bar.log` showed one bar
   on `eDP-1` with `pulseaudio backlight wlan eth battery tray` and no polybar errors;
   the keys and scrolling changed the brightness, and a reload left one bar.
-- ✅ (maintainer, with Phase 18) With a monitor on the HDMI port, each screen has a
-  bar and the tray stays on the laptop's panel; turning it off leaves one.
+- ✅ (maintainer) With a monitor on the USB-C port (DisplayPort, wired to the AMD
+  GPU), each screen has a bar and the tray stays on the laptop's panel; turning it
+  off leaves one. If that port turns out to be wired to the NVIDIA GPU, the check
+  comes back to the maintainer.
 
 **Phase 17 (desktop): NVIDIA outputs.** Dropped on 2026-11-06 with the desktop
 (§10.6, X1). The root-X test and the `modesetting` trial were done on 2026-10-22 and
 are recorded in DEC-041. The number isn't reused.
 
-**Phase 18: the HDMI port.** Not started.
-- `tekne-nvidia` ships `00-tekne-nvidia-modesetting.conf` and diverts NVIDIA's
-  OutputClass snippets, from the desktop's branch (DEC-041), with DEC-041 and
-  docs/testing.md.
-- ✅ `tests/smoke/nvidia.py` passes: QEMU has no NVIDIA GPU, so installing the
-  packages changes nothing there apart from the snippet and the diversions, and
-  purging removes both. Reinstalling `xserver-xlibre-common` with the package
-  installed asks nothing and keeps its two snippets diverted.
-- ✅ (maintainer) With the new `tekne-nvidia` and X restarted, on battery: the idle
-  GPU's runtime status is `suspended`, and `tekne-prime-run` runs OpenGL and Vulkan
-  on the RTX 3060.
-- ✅ (maintainer) A monitor on the HDMI port shows the desktop, and suspend and
-  hibernate resume with it plugged in and unplugged.
-- If the GPU no longer powers off or offload breaks, the change doesn't land, and
-  DEC-041 records why.
+**Phase 18: the HDMI port.** Didn't land (2026-11-14), decided by the maintainer.
+The plan was to ship the desktop branch's `modesetting` snippet and diversions in
+`tekne-nvidia`, if the idle GPU still powered off on battery and offload still worked.
+Six trials by hand on the laptop (2026-11-10 to 2026-11-14, DEC-041's History) found:
+- X still loads NVIDIA's DDX, through its snippets or, with them diverted, through
+  autoconfiguration, and X then fails to start. Only with NVIDIA's DDX itself
+  diverted does `modesetting` drive the NVIDIA GPU.
+- When it does, the idle GPU stays `active` on battery, with or without glamor on
+  the NVIDIA GPU, and offload still works.
+- HDMI shows no picture in either case: setting a mode fails ("failed to set mode:
+  No such file or directory").
+
+`tekne-nvidia` stays as in 0.3, and HDMI stays a known limitation (DEC-041). Nothing
+was packaged, and the laptop goes back to 0.3's setup.
 
 **Phase 20: the NVIDIA GPU powers off on AC.** Not started.
 - A fix for P7 (DEC-041), matched by device (DEC-047), probably in `tekne-nvidia`.

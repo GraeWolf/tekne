@@ -94,9 +94,10 @@ or `modprobe.blacklist=nouveau` to the kernel command line (a file in
 
 `tekne-nvidia` doesn't help yet: NVIDIA's X driver can't drive outputs wired to
 the NVIDIA GPU, even with X as root (DEC-041, known limitations). XLibre's
-`modesetting` driver could, and 0.4 tries it for the laptop's HDMI port (SPEC §10,
-Phase 18). Note `lspci -nn`, `~/.local/state/tekne/startx.log`
-and `~/.local/state/xorg/Xorg.0.log` when reporting.
+`modesetting` driver drives them where the NVIDIA GPU is the only one, but not the
+laptop's HDMI port (SPEC §10, Phase 18). Note `lspci -nn`,
+`~/.local/state/tekne/startx.log` and `~/.local/state/xorg/Xorg.0.log` when
+reporting.
 
 ### NVIDIA's driver (`tekne-nvidia`)
 
