@@ -738,7 +738,11 @@ port, with a borrowed monitor.
 - ✅ (maintainer) With a monitor on the USB-C port (DisplayPort, wired to the AMD
   GPU), each screen has a bar and the tray stays on the laptop's panel; turning it
   off leaves one. If that port turns out to be wired to the NVIDIA GPU, the check
-  comes back to the maintainer.
+  comes back to the maintainer. Waiting (2026-11-14): the borrowed monitor's
+  USB-C-to-HDMI adapter wasn't detected on either USB-C port (no Type-C partner, no
+  connected output), and it couldn't be tried elsewhere. The maintainer put the
+  check aside until a working adapter or a USB-C monitor is at hand; QEMU's RandR
+  monitor covers it in CI meanwhile.
 
 **Phase 17 (desktop): NVIDIA outputs.** Dropped on 2026-11-06 with the desktop
 (§10.6, X1). The root-X test and the `modesetting` trial were done on 2026-10-22 and
