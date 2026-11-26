@@ -778,7 +778,12 @@ to the other slot ended them.
   fake sysfs with NVIDIA functions gets them listed and TLP reads them; and that
   `tekne-nvidia-remove` removes the file.
 - ✅ (maintainer) On AC, the idle GPU and its audio function are `suspended`, offload
-  wakes the GPU, and the laptop's speakers and headphones still work.
+  wakes the GPU, and the laptop's speakers and headphones still work. Passed
+  2026-11-26 with `tekne-nvidia` `0.4~rc1~dev136.g64246c6`: its postinst wrote
+  `RUNTIME_PM_ENABLE+="01:00.0 01:00.1"`; on AC both functions were `auto` and
+  `suspended` ("Video Memory: Off"), `tekne-prime-run` ran OpenGL and Vulkan on the
+  RTX 3060 and the GPU was off again 22 s later, an unplug and replug left it off,
+  the AMD audio stayed as TLP sets it, and the speakers and headphones worked.
 
 **Phase 21: sleep on the laptop.** Not started.
 - The lid-closed wake about every 20 minutes (DEC-046) and the hibernation that fails
