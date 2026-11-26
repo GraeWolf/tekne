@@ -644,7 +644,7 @@ alone (AGENTS.md).
    waits and DEC-041 records why. It waits: Phase 18 didn't land (2026-11-14).
 3. **The NVIDIA GPU powers off on AC (P7, DEC-041).** TLP keeps it on when plugged in.
    A fix matches the GPU and its audio function by device (DEC-047), without changing
-   the AMD audio that shares `snd_hda_intel`.
+   the AMD audio that shares `snd_hda_intel`. Done in Phase 20 (2026-11-26).
 4. **Fewer wakes with the lid closed (DEC-046).** Find what wakes the laptop about
    every 20 minutes ("Wakeup after ACPI Notify sync", no counted wakeup source) and
    stop it, or record why it can't be stopped.
@@ -763,7 +763,8 @@ Six trials by hand on the laptop (2026-11-10 to 2026-11-14, DEC-041's History) f
 `tekne-nvidia` stays as in 0.3, and HDMI stays a known limitation (DEC-041). Nothing
 was packaged, and the laptop goes back to 0.3's setup.
 
-**Phase 20: the NVIDIA GPU powers off on AC.** In progress. Maintainer's answers
+**Phase 20: the NVIDIA GPU powers off on AC.** ✔ Complete (2026-11-26). CI on
+`phase20` passed every test at `836dc9b` (run 45826839236). Maintainer's answers
 (2026-11-14): `tekne-nvidia`'s postinst generates TLP's configuration, as below; no
 new DEC. A by-hand trial passed on 2026-11-14 (DEC-041's History). Lockups when the
 laptop was plugged in after a while on battery interrupted the phase until
@@ -776,7 +777,7 @@ to the other slot ended them.
 - ✅ `nvidia.py` still passes, and no installed system without NVIDIA's driver
   changes. It also checks that the VM, with no NVIDIA device, gets no file; that a
   fake sysfs with NVIDIA functions gets them listed and TLP reads them; and that
-  `tekne-nvidia-remove` removes the file.
+  `tekne-nvidia-remove` removes the file. Passed 2026-11-26 (run 45826839236).
 - ✅ (maintainer) On AC, the idle GPU and its audio function are `suspended`, offload
   wakes the GPU, and the laptop's speakers and headphones still work. Passed
   2026-11-26 with `tekne-nvidia` `0.4~rc1~dev136.g64246c6`: its postinst wrote
