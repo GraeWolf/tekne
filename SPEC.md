@@ -825,10 +825,11 @@ to the other slot ended them.
 - ✅ (maintainer) neovim on the laptop is the new version, with its configuration
   working.
 
-**Phase 24: HDMI through the GPU MUX.** Planned (2026-11-26), waiting for the
-maintainer's answers (§10.8). Scheduled after Phases 21–23 unless M4 says otherwise.
-An opt-in mode in which the NVIDIA GPU drives the panel and the HDMI port (DEC-048,
-Proposed). The trial by hand (DEC-041's History, 2026-11-26) leaves one open question,
+**Phase 24: HDMI through the GPU MUX.** Not started. Planned on 2026-11-26, and the
+maintainer accepted every recommendation (§10.8, M1–M6); it comes after Phases 21–23
+(M4).
+An opt-in mode in which the NVIDIA GPU drives the panel and the HDMI port
+(DEC-048). The trial by hand (DEC-041's History, 2026-11-26) leaves one open question,
 which comes first:
 - A by-hand trial of how X picks its setup from the MUX at login: `modesetting` on
   the NVIDIA GPU, without NVIDIA's DDX, in the NVIDIA mode, and 0.3's setup unchanged
@@ -855,8 +856,9 @@ which comes first:
 - ✅ `v0.4` is released through CI (DEC-039) and published, after release candidates
   checked on the laptop.
 
-### 10.8 Questions for Phase 24 (2026-11-26)
-Each with the agent's recommendation.
+### 10.8 Maintainer's answers for Phase 24 (2026-11-26)
+The agent's questions, each with its recommendation. The maintainer accepted every
+recommendation the same day.
 - **M1, switching:** `sudo tekne-gpu-mode nvidia|hybrid|status`, followed by a
   reboot the user starts, since the MUX changes only at boot. It refuses without a
   MUX or without NVIDIA's driver. Recommended. (Alternative: a bar menu entry.)
