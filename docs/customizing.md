@@ -170,9 +170,14 @@ minutes and needs about 1 GiB, then sets it up for Tekne. Reboot afterwards.
   Hybrid sleep is turned off (`loginctl hybrid-sleep` is refused), because the
   driver doesn't survive returning from a hibernation without a fresh boot; at
   critical battery the laptop hibernates instead (DEC-041).
-- Known limitations: on AC power the GPU stays on, because TLP keeps devices
-  powered when plugged in. Outputs wired to the NVIDIA GPU (often HDMI) don't
-  work yet; outputs on the integrated GPU do.
+- The idle GPU powers off on AC too. TLP keeps devices powered when plugged
+  in, so `tekne-nvidia` lists the GPU's PCI functions in
+  `/etc/tlp.d/50-tekne-nvidia.conf`, which TLP reads at boot and at every
+  power-source change (DEC-041). A `RUNTIME_PM_ENABLE` of your own in
+  `/etc/tlp.conf` replaces it. If the GPU's PCI addresses ever change,
+  `sudo dpkg-reconfigure tekne-nvidia` rewrites the file.
+- Known limitation: outputs wired to the NVIDIA GPU (often HDMI) don't work;
+  outputs on the integrated GPU do.
 
 To go back to `nouveau`, remove the driver with `tekne-nvidia-remove`, then
 reboot. It purges both packages and everything built from the driver's source

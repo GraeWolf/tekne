@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = configure ]; then
+	# DEC-041: TLP keeps the NVIDIA GPU's functions on automatic power
+	# management on AC too, so the idle GPU powers off when plugged in.
+	/usr/libexec/tekne/tekne-nvidia-tlp
+fi
+
+#DEBHELPER#

@@ -16,13 +16,16 @@ is checked on real hardware (docs/testing.md).
      the way docs/customizing.md says. Check that the driver came from NVIDIA's
      repository, that DKMS built the module for the running kernel, that
      nvidia-persistenced wasn't installed, and that no systemd package was.
+     The postinst writes TLP's file for the GPU's functions (DEC-041) only
+     with an NVIDIA device: none here, and a fake sysfs checks what it writes.
   3. Reboot and run install.py's checks: installed-checks.sh (which also
      checks there's no systemd package), hibernate and resume. With the
      packages installed, elogind must report no hybrid sleep and UPower must
      hibernate at critical battery instead (DEC-041).
   4. Remove it the documented way (tekne-nvidia-remove) and check nothing of
      the driver is left: no NVIDIA package, no NVIDIA source, no nouveau
-     blacklist. A plain "apt purge --autoremove" isn't enough (see the script).
+     blacklist, no TLP file. A plain "apt purge --autoremove" isn't enough
+     (see the script).
   5. Reboot and run install.py's checks again.
 
 Needs network access, like the build. Work files go to out/nvidia-test/ and
@@ -70,11 +73,32 @@ echo "DRIVER_VERSION=$(dpkg-query -W -f '${Version}' nvidia-driver 2>/dev/null)"
 echo "DKMS=$(dkms status 2>/dev/null | grep -c "$(uname -r).*installed")"
 echo "PERSISTENCED=$(dpkg-query -W -f '${db:Status-Status}' nvidia-persistenced 2>/dev/null || echo absent)"
 echo "PRIME_RUN=$([ -x /usr/bin/tekne-prime-run ] && echo present || echo missing)"
+# DEC-041: TLP's file lists the NVIDIA GPU's functions. The VM has none, so the
+# postinst wrote nothing. A fake sysfs with two NVIDIA functions and another
+# device checks what it writes and that TLP reads it; then the real sysfs
+# removes it again.
+tlpconf=/etc/tlp.d/50-tekne-nvidia.conf
+echo "TLP_CONF=$([ -e $tlpconf ] && echo present || echo absent)"
+fake=/tmp/nv/pci
+for d in 0000:01:00.0:0x10de 0000:01:00.1:0x10de 0000:00:02.0:0x1af4; do
+	mkdir -p "$fake/${d%:*}"; echo "${d##*:}" > "$fake/${d%:*}/vendor"
+done
+/usr/libexec/tekne/tekne-nvidia-tlp "$fake"
+echo "TLP_FAKE=$(grep '^RUNTIME_PM_ENABLE' $tlpconf 2>/dev/null)"
+/usr/share/tlp/tlp-readconfs --outfile /tmp/nv/tlp.conf >/dev/null 2>&1
+echo "TLP_READ=$(grep '^RUNTIME_PM_ENABLE=' /tmp/nv/tlp.conf | tr -d '"' | cut -d= -f2 | xargs)"
+/usr/libexec/tekne/tekne-nvidia-tlp
+echo "TLP_REAL=$([ -e $tlpconf ] && echo present || echo absent)"
 """
 
 PURGE_GUEST = r"""
 set -u
 export DEBIAN_FRONTEND=noninteractive
+# A file for a fake NVIDIA GPU, so the check below sees the postrm remove it.
+fake=/tmp/pci
+mkdir -p "$fake/0000:01:00.0"; echo 0x10de > "$fake/0000:01:00.0/vendor"
+/usr/libexec/tekne/tekne-nvidia-tlp "$fake"
+echo "TLP_BEFORE=$([ -e /etc/tlp.d/50-tekne-nvidia.conf ] && echo present || echo absent)"
 # The documented way back to nouveau (docs/customizing.md).
 tekne-nvidia-remove -y >/tmp/purge.log 2>&1 \
 	&& echo PURGE=ok || { echo PURGE=failed; tail -n 30 /tmp/purge.log; }
@@ -83,6 +107,7 @@ echo "LEFT=$(dpkg-query -W -f '${Package} ${db:Status-Status}\n' '*nvidia*' 2>/d
 	| awk '$2 == "installed" && $1 != "firmware-nvidia-graphics"' | tr '\n' ' ')"
 echo "NVIDIA_SOURCE=$([ -e /etc/apt/sources.list.d/tekne-nvidia.sources ] && echo present || echo gone)"
 echo "BLACKLIST=$(grep -ls 'blacklist nouveau' /etc/modprobe.d/*.conf | tr '\n' ' ')"
+echo "TLP_CONF=$([ -e /etc/tlp.d/50-tekne-nvidia.conf ] && echo present || echo gone)"
 # If anything is left, say why: manual marks, and what apt's autoremover
 # follows to reach nvidia-driver.
 if dpkg-query -W -f '${db:Status-Status}' nvidia-driver 2>/dev/null | grep -qx installed; then
@@ -185,7 +210,9 @@ def main():
           f"DKMS modules for the running kernel: {r.get('DKMS')}")
     for key, want in [("APT_UPDATE", "ok"), ("REPO_INSTALL", "ok"), ("NVIDIA_UPDATE", "ok"),
                       ("NVIDIA_INSTALL", "ok"), ("NEW_SYSTEMD", "0"), ("DRIVER_ORIGIN", "1"),
-                      ("DKMS", "1"), ("PERSISTENCED", "absent"), ("PRIME_RUN", "present")]:
+                      ("DKMS", "1"), ("PERSISTENCED", "absent"), ("PRIME_RUN", "present"),
+                      ("TLP_CONF", "absent"), ("TLP_FAKE", 'RUNTIME_PM_ENABLE+="01:00.0 01:00.1"'),
+                      ("TLP_READ", "01:00.0 01:00.1"), ("TLP_REAL", "absent")]:
         got = r.get(key)
         if key == "PERSISTENCED" and got == "not-installed":
             got = "absent"
@@ -205,7 +232,8 @@ def main():
         except (TimeoutError, RuntimeError) as err:
             problems.append(f"purge: {err}")
             r = {}
-        for key, want in [("PURGE", "ok"), ("LEFT", ""), ("NVIDIA_SOURCE", "gone"), ("BLACKLIST", "")]:
+        for key, want in [("TLP_BEFORE", "present"), ("PURGE", "ok"), ("LEFT", ""),
+                          ("NVIDIA_SOURCE", "gone"), ("BLACKLIST", ""), ("TLP_CONF", "gone")]:
             if r and r.get(key, "").strip() != want:
                 problems.append(f"purge: {key}: got {r.get(key)!r}, want {want!r}")
         if problems and r:

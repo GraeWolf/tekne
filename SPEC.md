@@ -763,10 +763,20 @@ Six trials by hand on the laptop (2026-11-10 to 2026-11-14, DEC-041's History) f
 `tekne-nvidia` stays as in 0.3, and HDMI stays a known limitation (DEC-041). Nothing
 was packaged, and the laptop goes back to 0.3's setup.
 
-**Phase 20: the NVIDIA GPU powers off on AC.** Not started.
-- A fix for P7 (DEC-041), matched by device (DEC-047), probably in `tekne-nvidia`.
+**Phase 20: the NVIDIA GPU powers off on AC.** In progress. Maintainer's answers
+(2026-11-14): `tekne-nvidia`'s postinst generates TLP's configuration, as below; no
+new DEC. A by-hand trial passed on 2026-11-14 (DEC-041's History). Lockups when the
+laptop was plugged in after a while on battery interrupted the phase until
+2026-11-26: they were the system SSD's M.2 slot, not this change, and moving the SSD
+to the other slot ended them.
+- A fix for P7 (DEC-041), matched by device (DEC-047), in `tekne-nvidia`: its
+  postinst runs `tekne-nvidia-tlp`, which lists every PCI function with NVIDIA's
+  vendor ID in TLP's `RUNTIME_PM_ENABLE` (`/etc/tlp.d/50-tekne-nvidia.conf`), and its
+  postrm removes the file. DEC-041, docs/testing.md and docs/customizing.md.
 - ✅ `nvidia.py` still passes, and no installed system without NVIDIA's driver
-  changes.
+  changes. It also checks that the VM, with no NVIDIA device, gets no file; that a
+  fake sysfs with NVIDIA functions gets them listed and TLP reads them; and that
+  `tekne-nvidia-remove` removes the file.
 - ✅ (maintainer) On AC, the idle GPU and its audio function are `suspended`, offload
   wakes the GPU, and the laptop's speakers and headphones still work.
 

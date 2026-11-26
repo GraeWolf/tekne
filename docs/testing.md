@@ -113,8 +113,10 @@ in QEMU (`tests/smoke/nvidia.py`), but only real hardware can check the driver:
    `glxinfo -B` reports the integrated GPU (`glxinfo` is in `mesa-utils`).
 3. **Power:** on battery, the GPU's `power/runtime_status` (see above) says
    `suspended` a minute after the last offloaded program exits, and
-   `/proc/driver/nvidia/gpus/*/power` says "Video Memory: Off". On AC it stays
-   `active`: TLP keeps it powered there (a known limitation, DEC-041).
+   `/proc/driver/nvidia/gpus/*/power` says "Video Memory: Off". The same on AC:
+   `/etc/tlp.d/50-tekne-nvidia.conf` lists the GPU's PCI functions, and every
+   one of them (`lspci -d 10de:`) has `power/control` `auto` and is `suspended`
+   (DEC-041). Plugging in and unplugging change neither.
 4. **Suspend and hibernate,** on AC and on battery: the session resumes and every
    keyboard works. (ASUS N-KEY keyboards need DEC-044's hook, which tekne-config
    ships.) After a hibernation, suspend still works.
