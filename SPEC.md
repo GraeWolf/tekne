@@ -641,7 +641,9 @@ alone (AGENTS.md).
    `nvidia-drm` with XLibre's `modesetting` DDX instead of NVIDIA's, as the desktop's
    trial did. On the laptop X then keeps the GPU open for the whole session, so the
    idle GPU must still power off on battery and offload must still work, or HDMI
-   waits and DEC-041 records why. It waits: Phase 18 didn't land (2026-11-14).
+   waits and DEC-041 records why. It waits: Phase 18 didn't land (2026-11-14). On
+   2026-11-26 a trial found that HDMI works through the laptop's GPU MUX, with the
+   NVIDIA GPU driving every screen; Phase 24 plans it as an opt-in mode (DEC-048).
 3. **The NVIDIA GPU powers off on AC (P7, DEC-041).** TLP keeps it on when plugged in.
    A fix matches the GPU and its audio function by device (DEC-047), without changing
    the AMD audio that shares `snd_hda_intel`. Done in Phase 20 (2026-11-26).
@@ -743,6 +745,11 @@ port, with a borrowed monitor.
   connected output), and it couldn't be tried elsewhere. The maintainer put the
   check aside until a working adapter or a USB-C monitor is at hand; QEMU's RandR
   monitor covers it in CI meanwhile.
+- To fix before that check (found 2026-11-26, in Phase 24's trial with an HDMI
+  monitor): when a monitor was turned on, the panel's bar from login survived
+  `tekne-bar`'s `pkill`, leaving two bars on the panel, the old one holding the
+  tray. polybar's own `screenchange-reload = true` restarts it on the same RandR
+  change, so the two race. A second `tekne-bar` cleared it.
 
 **Phase 17 (desktop): NVIDIA outputs.** Dropped on 2026-11-06 with the desktop
 (§10.6, X1). The root-X test and the `modesetting` trial were done on 2026-10-22 and
@@ -762,6 +769,12 @@ Six trials by hand on the laptop (2026-11-10 to 2026-11-14, DEC-041's History) f
 
 `tekne-nvidia` stays as in 0.3, and HDMI stays a known limitation (DEC-041). Nothing
 was packaged, and the laptop goes back to 0.3's setup.
+
+On 2026-11-26 the maintainer asked for one more look, prompted by asus-linux.org,
+which has no HDMI recipe but documents ASUS's GPU MUX. The laptop has one
+(`gpu_mux_mode`, DEC-041's History). With the MUX switched to the NVIDIA GPU, which
+then drives the panel too, HDMI works in a trial by hand, with a workaround. That's
+Phase 24.
 
 **Phase 20: the NVIDIA GPU powers off on AC.** ✔ Complete (2026-11-26). CI on
 `phase20` passed every test at `836dc9b` (run 45826839236). Maintainer's answers
@@ -812,12 +825,55 @@ to the other slot ended them.
 - ✅ (maintainer) neovim on the laptop is the new version, with its configuration
   working.
 
-**Phase 24: HDMI through the GPU MUX.** Reserved (2026-11-26).
+**Phase 24: HDMI through the GPU MUX.** Planned (2026-11-26), waiting for the
+maintainer's answers (§10.8). Scheduled after Phases 21–23 unless M4 says otherwise.
+An opt-in mode in which the NVIDIA GPU drives the panel and the HDMI port (DEC-048,
+Proposed). The trial by hand (DEC-041's History, 2026-11-26) leaves one open question,
+which comes first:
+- A by-hand trial of how X picks its setup from the MUX at login: `modesetting` on
+  the NVIDIA GPU, without NVIDIA's DDX, in the NVIDIA mode, and 0.3's setup unchanged
+  in hybrid mode. The 2026-11-26 trial diverted NVIDIA's DDX, which also changes
+  hybrid mode, where the idle GPU then never powers off (Phase 18's trial 4).
+  Candidates: X's own options (an explicit `Device` for the NVIDIA GPU, or
+  `AutoAddGPU`) in a configuration `startx` passes only in the NVIDIA mode.
+- `tekne-gpu-mode` and the X setup in `tekne-nvidia`, and the transform workaround
+  in `tekne-bar-watch` (DEC-048). DEC-041, docs/customizing.md and docs/testing.md.
+- A bug report upstream for the blank output (NVIDIA's `open-gpu-kernel-modules` or
+  XLibre, whichever the trial points at), drafted by the agent and posted by the
+  maintainer.
+- ✅ `nvidia.py` still passes: without a MUX (CI's VM) `tekne-gpu-mode` says so and
+  changes nothing, and X's setup is 0.3's.
+- ✅ (maintainer) In the NVIDIA mode: the desktop on the panel, an HDMI monitor
+  right of it with its own bar and a picture, `tekne-prime-run` still working, and
+  suspend and hibernate resuming with both screens.
+- ✅ (maintainer) Back in hybrid mode: everything as in Phase 20, so the idle GPU
+  is `suspended` on battery and on AC, and offload works.
+
 
 **Phase 19: docs and the 0.4 release.** Not started.
 - README, docs/customizing.md, docs/testing.md and the CHANGELOG.
 - ✅ `v0.4` is released through CI (DEC-039) and published, after release candidates
   checked on the laptop.
+
+### 10.8 Questions for Phase 24 (2026-11-26)
+Each with the agent's recommendation.
+- **M1, switching:** `sudo tekne-gpu-mode nvidia|hybrid|status`, followed by a
+  reboot the user starts, since the MUX changes only at boot. It refuses without a
+  MUX or without NVIDIA's driver. Recommended. (Alternative: a bar menu entry.)
+- **M2, the workaround:** `tekne-bar-watch`, which already runs on every monitor
+  change, gives each output on the NVIDIA GPU that doesn't start at the desktop's
+  top-left corner a tenth-of-a-pixel `xrandr` transform with nearest filtering. It
+  runs only in the NVIDIA mode, and goes once upstream fixes the blank output.
+  Recommended. Side effect: `xrandr` reports that output one pixel wider.
+- **M3, new monitors:** as in hybrid mode, X turns on the monitors connected at
+  login, and one plugged in later is turned on with `xrandr` or arandr. No
+  automatic placement. Recommended.
+- **M4, schedule:** Phase 24 in 0.4, after Phases 21–23 and before the release
+  (Phase 19). Recommended. (Alternative: 0.5.)
+- **M5, the laptop meanwhile:** back to hybrid mode and 0.3's X setup now, with the
+  trial's files removed, until Phase 24 starts. Recommended.
+- **M6, the decision:** a new DEC-048 for the mode, rather than changing DEC-041
+  (Decided), which gets a History line and points to it. Recommended.
 
 ## 11. Notes for coding-agent sessions
 The full working rules are in [AGENTS.md](AGENTS.md). In short:
