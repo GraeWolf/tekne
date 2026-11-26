@@ -812,6 +812,8 @@ to the other slot ended them.
 - ✅ (maintainer) neovim on the laptop is the new version, with its configuration
   working.
 
+**Phase 24: HDMI through the GPU MUX.** Reserved (2026-11-26).
+
 **Phase 19: docs and the 0.4 release.** Not started.
 - README, docs/customizing.md, docs/testing.md and the CHANGELOG.
 - ✅ `v0.4` is released through CI (DEC-039) and published, after release candidates

@@ -493,3 +493,6 @@ When a decision changes, edit the entry in place and add a dated line to its
   - One code path, tested in CI on QEMU's hardware (no battery, no backlight), instead of a laptop variant and a desktop variant that drift apart.
 - **Not:** separate laptop and desktop ISOs or metapackages, or an installer question about the machine type.
 - **History:** 2026-10-21 proposed (Q2), when the maintainer set up a desktop (RTX 4060 Ti driving its monitors, no battery) next to the development laptop, each developing its own hardware's features (AGENTS.md, Machines and branches). Same day, confirmed by the maintainer as written (SPEC §10.5). 2026-11-06: the desktop was dropped, and all development is on the laptop (SPEC §10). The rule stands: the live ISO still has to be right on any machine, and CI's QEMU machine has no battery, backlight or NVIDIA GPU. Same day (Phase 16): the bar's modules and one bar per monitor come from `tekne-bar`.
+
+### DEC-048 HDMI through the GPU MUX (reserved)
+- **Status:** Proposed
