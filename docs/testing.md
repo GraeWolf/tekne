@@ -152,11 +152,13 @@ On an installed system, on battery (DEC-046, DEC-017):
 
 1. Note the count: `cat /sys/power/suspend_stats/success`. Close the lid for 30
    minutes without touching anything, then open it.
-2. The count should have risen by one, or by a few if the firmware sends
-   periodic notifications (the development laptop wakes about every 20
-   minutes). A rise of about two per minute means something wakes it in a
+2. The count should have risen by one. Before 0.4, the development laptop
+   woke each time its battery dropped 1%, about every 30 minutes (DEC-046,
+   DEC-044); a rise of one per half hour or so means a firmware report still
+   wakes it, and a rise of about two per minute means something wakes it in a
    loop. With `echo 1 | sudo tee /sys/power/pm_debug_messages` first, the
-   kernel log names each wake's IRQ ("Triggering wakeup from IRQ").
+   kernel log names each wake's IRQ ("Triggering wakeup from IRQ"), and
+   `cat /sys/power/pm_wakeup_irq` the last one.
 3. Critical battery: `upower --dump` shows `critical-action: HybridSleep`. To
    watch it act, let the battery reach 2%: the session is saved to disk and the
    laptop suspends.

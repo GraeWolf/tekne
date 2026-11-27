@@ -118,12 +118,16 @@ rofi.
   `Xorg.wrap` would run X as root on the `fbdev` fallback, which has no KMS device.
 - **Sleep hooks.** Devuan's elogind runs executables in `/usr/libexec/system-sleep/`
   (and `/etc/elogind/system-sleep/`) with `pre`/`post` and the sleep operation, not in
-  `/usr/lib/elogind/system-sleep/`. tekne-config ships two there:
+  `/usr/lib/elogind/system-sleep/`. tekne-config ships four there:
   - `49-tekne-tlp` runs tlp's own hook (`tlp suspend` / `tlp resume`), which tlp
     installs where elogind doesn't look (DEC-025).
   - `tekne-asus-keyboard` re-probes the ASUS N-KEY keyboard (`0b05:19b6`) after resume,
     because deep sleep resets its controller. It does nothing on other machines
     (DEC-044).
+  - `tekne-asus-i8042-wake` turns off the i8042 keyboard port's wakeup before sleep
+    where that keyboard is, because the firmware raises the port's interrupt with
+    every 1% battery drop (DEC-044, DEC-046).
+  - `tekne-no-ac-wake` turns off the AC adapter's wakeup before sleep (DEC-046).
 
 ## 3. Keybindings (defaults)
 

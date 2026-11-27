@@ -1,0 +1,30 @@
+#!/bin/sh
+# Tekne hardware quirk (DEC-044): on ASUS laptops whose internal keyboard is the
+# USB N-KEY keyboard (ITE 8910, USB 0b05:19b6), the i8042 keyboard port has no
+# keyboard, but the firmware raises its interrupt with every battery report
+# (each 1% the battery drops). The port may wake the system, so with the lid
+# closed the laptop woke about every 30 minutes (DEC-046). This turns off that
+# port's wakeup; the USB keyboard, the lid and the power button still wake it.
+# Done before each sleep, like tekne-no-ac-wake, so it can't race the device.
+# elogind runs this with $1 = pre|post and $2 = the sleep operation. Without
+# that keyboard it does nothing, so a real i8042 keyboard still wakes the system.
+#   tekne-asus-i8042-wake pre|post OPERATION [SYSFS_ROOT]   (default /sys)
+[ "$1" = pre ] || exit 0
+sys=${3:-/sys}
+
+found=
+for dev in "${sys}"/bus/usb/devices/*; do
+	[ "$(cat "${dev}/idVendor" 2>/dev/null)" = 0b05 ] || continue
+	[ "$(cat "${dev}/idProduct" 2>/dev/null)" = 19b6 ] || continue
+	found=yes
+	break
+done
+[ -n "${found}" ] || exit 0
+
+for port in "${sys}"/bus/serio/devices/*; do
+	[ "$(cat "${port}/description" 2>/dev/null)" = "i8042 KBD port" ] || continue
+	[ "$(cat "${port}/power/wakeup" 2>/dev/null)" = enabled ] || continue
+	echo disabled > "${port}/power/wakeup" \
+		&& echo "tekne-asus-i8042-wake: ${port##*/} (i8042 KBD port) no longer wakes the system" > /dev/kmsg
+done
+exit 0

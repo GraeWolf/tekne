@@ -649,7 +649,8 @@ alone (AGENTS.md).
    the AMD audio that shares `snd_hda_intel`. Done in Phase 20 (2026-11-26).
 4. **Fewer wakes with the lid closed (DEC-046).** Find what wakes the laptop about
    every 20 minutes ("Wakeup after ACPI Notify sync", no counted wakeup source) and
-   stop it, or record why it can't be stopped.
+   stop it, or record why it can't be stopped. Found in Phase 21 (2026-11-27): the
+   firmware raises the i8042 keyboard port's interrupt with each 1% battery drop.
 5. **Hibernation after days of uptime (V3, DEC-017).** "Error -12 creating image"
    means the kernel couldn't free enough memory for the image. Find why, and make it
    work; with NVIDIA's driver a failed hibernation also stops suspend working until a
@@ -799,10 +800,19 @@ to the other slot ended them.
   RTX 3060 and the GPU was off again 22 s later, an unplug and replug left it off,
   the AMD audio stayed as TLP sets it, and the speakers and headphones worked.
 
-**Phase 21: sleep on the laptop.** Not started.
+**Phase 21: sleep on the laptop.** In progress.
 - The lid-closed wake about every 20 minutes (DEC-046) and the hibernation that fails
   after days of uptime (V3): find the causes and fix them, with DEC-046, DEC-017 and
   docs/testing.md.
+- The wakes, found on 2026-11-27: each 1% the battery drops, the firmware raises the
+  i8042 keyboard port's interrupt, and that port may wake the system, although the
+  laptop's keyboard is USB. Fixed by a DEC-044 quirk, decided by the maintainer:
+  `tekne-config`'s `tekne-asus-i8042-wake` sleep hook turns off that port's wakeup
+  where the ASUS N-KEY USB keyboard (`0b05:19b6`) is. `installed-checks.sh` checks
+  that it does nothing in QEMU and acts on a fake sysfs with that keyboard.
+  DEC-044, DEC-046, docs/desktop-stack.md and docs/testing.md.
+- The hibernation: none of the six since 2026-10-25 failed with "Error -12"; the one
+  on 2026-11-19 left no image, cause unknown. Still to investigate.
 - ✅ The QEMU install cases still hibernate and resume.
 - ✅ (maintainer) A night with the lid closed on battery has no periodic wakes, or
   DEC-046 records why they can't be stopped.

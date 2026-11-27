@@ -102,6 +102,30 @@ if [ -x "${hook}" ]; then
 else
 	echo "AC_WAKE_HOOK=missing"
 fi
+# DEC-044/DEC-046: the i8042 port's wakeup is turned off only where the ASUS
+# N-KEY USB keyboard is. QEMU's PS/2 keyboard keeps it; a fake sysfs with that
+# keyboard loses it on the KBD port only.
+hook=/usr/libexec/system-sleep/tekne-asus-i8042-wake
+if [ -x "${hook}" ]; then
+	kbd_wakeup_before="$(cat /sys/bus/serio/devices/serio0/power/wakeup 2>/dev/null)"
+	"${hook}" pre suspend
+	echo "ASUS_I8042_HOOK=$([ $? = 0 ] && [ "$(cat /sys/bus/serio/devices/serio0/power/wakeup 2>/dev/null)" = "${kbd_wakeup_before}" ] && echo idle || echo acted)"
+	fake=/tmp/tekne-i8042-sys
+	rm -rf "${fake}"
+	mkdir -p "${fake}/bus/usb/devices/1-2" "${fake}/bus/serio/devices/serio0/power" \
+		"${fake}/bus/serio/devices/serio1/power"
+	echo 0b05 > "${fake}/bus/usb/devices/1-2/idVendor"
+	echo 19b6 > "${fake}/bus/usb/devices/1-2/idProduct"
+	echo "i8042 KBD port" > "${fake}/bus/serio/devices/serio0/description"
+	echo "i8042 AUX port" > "${fake}/bus/serio/devices/serio1/description"
+	echo enabled > "${fake}/bus/serio/devices/serio0/power/wakeup"
+	echo enabled > "${fake}/bus/serio/devices/serio1/power/wakeup"
+	"${hook}" pre suspend "${fake}"
+	echo "ASUS_I8042_FAKE=$(cat "${fake}/bus/serio/devices/serio0/power/wakeup"),$(cat "${fake}/bus/serio/devices/serio1/power/wakeup")"
+	rm -rf "${fake}"
+else
+	echo "ASUS_I8042_HOOK=missing"
+fi
 # DEC-017: UPower hybrid-sleeps at critical battery. Asking it starts the
 # daemon through D-Bus activation, which must work without systemd.
 echo "UPOWER_CRITICAL=$(upower --dump 2>/dev/null | awk '$1 == "critical-action:" { print $2; exit }')"
