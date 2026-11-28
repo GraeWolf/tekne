@@ -815,7 +815,11 @@ to the other slot ended them.
   on 2026-11-19 left no image, cause unknown. Still to investigate.
 - ✅ The QEMU install cases still hibernate and resume.
 - ✅ (maintainer) A night with the lid closed on battery has no periodic wakes, or
-  DEC-046 records why they can't be stopped.
+  DEC-046 records why they can't be stopped. Passed 2026-11-27 with `tekne-config`
+  `0.4~rc1~dev142.g5f27d3d` (CI run 46006936146 passed at `5f27d3d`): after a reboot,
+  the hook turned the i8042 port's wakeup off at the first suspend, a key press on
+  the USB keyboard still woke the laptop, and a day with the lid closed on battery
+  (08:59 to 20:35, 76% to 56%) had no wake until the lid was opened.
 - ✅ (maintainer) After at least three days of uptime, a hibernation succeeds and
   resumes, and suspend works afterwards.
 
