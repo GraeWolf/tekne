@@ -834,7 +834,11 @@ rsyslog keeps the kernel's log on installed systems (DEC-049).
   `0163-tekne-no-kernel-log` keeps it off in the live session. DEC-049,
   docs/desktop-stack.md, docs/customizing.md, docs/installer.md and docs/testing.md.
 - ✅ If Tekne ships one, `install.py` checks that installed systems write the kernel
-  log to disk; the live session stays as it is.
+  log to disk; the live session stays as it is. Passed 2026-11-28 (CI run
+  46153994234 at `3d329eb`): all four install cases, the upgrade from 0.3 and
+  `nvidia.py` passed the kernel-log checks, hibernation included, and
+  `live-boot.py` found no rsyslog or kern.log in the live session. The run before
+  (46150651630) found kern.log created `root:root` 0644, fixed in `3d329eb`.
 - ✅ (maintainer) The laptop's hand-installed `rsyslog` is replaced by, or matches,
   what Tekne ships.
 
