@@ -22,6 +22,12 @@ if [ "$1" = configure ]; then
 		printf '%s\n' "# Added by tekne-config: X runs rootless (DEC-045)." \
 			"needs_root_rights=no" >> /etc/X11/Xwrapper.config
 	fi
+	# DEC-049: a running rsyslog (one installed before tekne-config, as on an
+	# upgrade from 0.3 with a hand-installed rsyslog) rereads Tekne's
+	# configuration. invoke-rc.d does nothing in the image's build chroot.
+	if [ -x /etc/init.d/rsyslog ]; then
+		invoke-rc.d rsyslog restart || true
+	fi
 fi
 
 #DEBHELPER#

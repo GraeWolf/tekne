@@ -158,7 +158,9 @@ On an installed system, on battery (DEC-046, DEC-017):
    wakes it, and a rise of about two per minute means something wakes it in a
    loop. With `echo 1 | sudo tee /sys/power/pm_debug_messages` first, the
    kernel log names each wake's IRQ ("Triggering wakeup from IRQ"), and
-   `cat /sys/power/pm_wakeup_irq` the last one.
+   `cat /sys/power/pm_wakeup_irq` the last one. From 0.4 the kernel log is kept
+   on disk (DEC-049): `sudo grep -c 'PM: suspend entry' /var/log/kern.log` counts
+   the suspends since the last weekly rotation.
 3. Critical battery: `upower --dump` shows `critical-action: HybridSleep`. To
    watch it act, let the battery reach 2%: the session is saved to disk and the
    laptop suspends.

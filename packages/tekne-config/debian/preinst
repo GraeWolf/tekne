@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+
+# DEC-049: Tekne's rsyslog.conf and logrotate file keep the kernel log only.
+# rsyslog's own copies are diverted aside, which works whether rsyslog is
+# installed first (a hand-installed rsyslog) or later.
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+	mkdir -p /usr/share/tekne/diverted
+	dpkg-divert --package tekne-config --add --rename \
+		--divert /usr/share/tekne/diverted/rsyslog.conf /etc/rsyslog.conf
+	dpkg-divert --package tekne-config --add --rename \
+		--divert /usr/share/tekne/diverted/logrotate-rsyslog /etc/logrotate.d/rsyslog
+fi
+
+#DEBHELPER#

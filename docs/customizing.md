@@ -144,6 +144,38 @@ sudo apt install linux-image-amd64/excalibur
 Keep the backports kernel installed until the stable one has booted
 successfully; GRUB lists both under "Advanced options".
 
+### Kernel log
+
+Installed systems keep the kernel's log, what `dmesg` shows, in
+`/var/log/kern.log` (DEC-049). It's rotated weekly, or sooner once it's over
+50 MB, and old logs are kept for eight weeks (`kern.log.1`, then compressed).
+It's readable by root and the `adm` group:
+
+```sh
+sudo less /var/log/kern.log
+sudo adduser "$USER" adm    # optional: read it without sudo after your next login
+```
+
+Only the kernel's log is kept; other programs' syslog messages aren't. To keep
+those too, load rsyslog's socket input in a file of your own, for example
+`/etc/rsyslog.d/50-syslog.conf`:
+
+```
+module(load="imuxsock")
+*.*;kern.none;auth,authpriv.none	-/var/log/syslog
+auth,authpriv.*			/var/log/auth.log
+```
+
+then `sudo service rsyslog restart`, and give those files a logrotate entry of
+your own in `/etc/logrotate.d/`. Tekne's own configuration, which
+`/etc/rsyslog.conf` and `/etc/logrotate.d/rsyslog` link to, is in
+`/usr/share/tekne/rsyslog/`; Devuan's is diverted to `/usr/share/tekne/diverted/`.
+
+If you installed rsyslog yourself before 0.4, `tekne-config` replaces its
+configuration, and its other logs (`/var/log/syslog`, `auth.log`, `cron.log`,
+`mail.log`, `user.log` and their rotated copies) are no longer written. Tekne
+doesn't delete them; remove them once you don't need them.
+
 ### NVIDIA graphics
 
 Tekne uses the open `nouveau` driver for NVIDIA GPUs. For NVIDIA's own driver,

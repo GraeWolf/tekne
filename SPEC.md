@@ -657,7 +657,8 @@ alone (AGENTS.md).
    power-off.
 6. **A kernel log by default?** Tekne keeps no log on disk, so the 0.3-rc1 hangs
    (§9.6, S1–S4) went unexplained until `rsyslog` was installed by hand. Decide, as a
-   new DEC, whether Tekne ships one and which.
+   new DEC, whether Tekne ships one and which. Decided on 2026-11-27: `rsyslog` keeps
+   the kernel's log on installed systems (DEC-049, Phase 22).
 7. **A newer neovim (§9.5, Q6).** Excalibur has 0.10.4. Decide, as a new DEC, how to
    provide a newer one: §9.5's candidates are a verified upstream tarball and a
    rebuild of Freia's source; the Freia CI job is out (U4).
@@ -823,9 +824,15 @@ to the other slot ended them.
 - ✅ (maintainer) After at least three days of uptime, a hibernation succeeds and
   resumes, and suspend works afterwards.
 
-**Phase 22: a kernel log.** Not started.
+**Phase 22: a kernel log.** In progress. Maintainer's answers (2026-11-27, §10.9):
+rsyslog keeps the kernel's log on installed systems (DEC-049).
 - A new DEC (DEC-049): whether Tekne keeps a kernel log on disk, and with what. If it
   does, it's in a `tekne-*` package, rotated, and needs no systemd.
+- `tekne-config` depends on `rsyslog` and replaces its configuration and rotation
+  through diversions: the kernel's log buffer only, in `/var/log/kern.log`
+  (`root:adm` 0640), weekly or past 50 MB, keeping eight. The live-only
+  `0163-tekne-no-kernel-log` keeps it off in the live session. DEC-049,
+  docs/desktop-stack.md, docs/customizing.md, docs/installer.md and docs/testing.md.
 - ✅ If Tekne ships one, `install.py` checks that installed systems write the kernel
   log to disk; the live session stays as it is.
 - ✅ (maintainer) The laptop's hand-installed `rsyslog` is replaced by, or matches,
@@ -890,6 +897,33 @@ recommendation the same day.
   trial's files removed, until Phase 24 starts. Recommended.
 - **M6, the decision:** a new DEC-048 for the mode, rather than changing DEC-041
   (Decided), which gets a History line and points to it. Recommended.
+
+### 10.9 Maintainer's answers for Phase 22 (2026-11-27)
+The agent's questions, each with its recommendation, after a look at the
+development laptop's hand-installed rsyslog. The maintainer accepted every
+recommendation the same day.
+- **K1, the logger:** `rsyslog`, a dependency of `tekne-config`. Recommended.
+  (Alternative: `busybox-syslogd`.) `inetutils-syslogd` and `syslog-ng-core` fail
+  SPEC §4, through `libsystemd0`.
+- **K2, what's logged:** the kernel's messages only, in `/var/log/kern.log`, with no
+  `/dev/log` socket. Recommended. (Alternative: the whole syslog, Debian's layout.)
+- **K3, rotation:** weekly, keeping eight, compressed, and sooner past 50 MB.
+  Recommended. (Alternative: rsyslog's weekly, keeping four.)
+- **K4, readers:** `root:adm` 0640; the installer doesn't add the user to `adm`.
+  Recommended. (Alternative: the installer adds the user to `adm`.)
+- **K5, the live session:** rsyslog is in the image but turned off in the live
+  session; installed systems get it on. Recommended. (Alternative: on in the live
+  session too, logging to RAM.)
+- **K6, upgrades from 0.3:** `apt upgrade` installs it, `upgrade.py` checks it, and
+  Tekne deletes no logs. Recommended. Corrected the same day: a hand-installed
+  rsyslog's other logs don't age out, because logrotate rotates only a log that
+  still exists, so they stay until deleted by hand (DEC-049).
+- **K7, the checks:** `installed-checks.sh` checks a line written to `/dev/kmsg`,
+  the file's mode, the configuration's rotation and the absent `/dev/log`;
+  `install.py` checks the log across a hibernation; `live-boot.py` checks the live
+  session keeps none. Recommended.
+- **K8, hard hangs:** no pstore in 0.4; DEC-049 records that a log on disk can miss
+  a hang's last seconds. Recommended.
 
 ## 11. Notes for coding-agent sessions
 The full working rules are in [AGENTS.md](AGENTS.md). In short:

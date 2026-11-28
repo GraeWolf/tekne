@@ -27,6 +27,7 @@ and configured by `tekne-config`.
 | Audio | `pipewire`, `pipewire-pulse`, `wireplumber`, `pavucontrol`, `pamixer` | DEC-012 |
 | Bluetooth | `bluez`, `blueman` | |
 | Power/laptop | elogind (lid/suspend/hibernate, DEC-017), `brightnessctl`, `tlp`, `upower` | tlp has no systemd dependency. Its sleep hook is in a directory Devuan's elogind doesn't read, so tekne-config's `/usr/libexec/system-sleep/49-tekne-tlp` runs it (DEC-025). UPower hybrid-sleeps at 2% battery, its default (DEC-017), and gives apps battery status over D-Bus. tekne-config's `tekne-no-ac-wake` hook stops AC adapters from waking the system (DEC-046) |
+| Kernel log | `rsyslog`, `logrotate` (from `cron`) | DEC-049. Installed systems keep the kernel's log, what `dmesg` shows, in `/var/log/kern.log` (`root:adm` 0640), rotated weekly or past 50 MB and kept for eight weeks. tekne-config diverts rsyslog's configuration and rotation to its own, in `/usr/share/tekne/rsyslog/`. No `/dev/log` socket, so other programs' syslog messages aren't kept. The live session keeps no log (`0163-tekne-no-kernel-log`) |
 | Terminal | `alacritty` | Started through `tekne-terminal`, Tekne's `x-terminal-emulator` alternative, which adds Tekne's config (DEC-034) |
 | File manager | `thunar` + `gvfs`, `tumbler` | Removable media and trash. `tumbler` provides Thunar's thumbnails |
 | Editor | `neovim` (CLI) + `mousepad` (GUI) | |

@@ -1,0 +1,18 @@
+# Tekne's rotation of the kernel log (DEC-049), linked from
+# /etc/logrotate.d/rsyslog by tekne-config: weekly, or sooner once it's over
+# 50 MB when cron.daily runs logrotate, keeping eight old logs. Devuan's file,
+# for the logs Tekne's rsyslog.conf doesn't write, is diverted to
+# /usr/share/tekne/diverted/logrotate-rsyslog.
+/var/log/kern.log
+{
+	rotate 8
+	weekly
+	maxsize 50M
+	missingok
+	notifempty
+	compress
+	delaycompress
+	postrotate
+		/usr/lib/rsyslog/rsyslog-rotate
+	endscript
+}

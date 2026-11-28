@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = remove ] || [ "$1" = abort-install ] || [ "$1" = disappear ]; then
+	dpkg-divert --package tekne-config --remove --rename \
+		--divert /usr/share/tekne/diverted/rsyslog.conf /etc/rsyslog.conf
+	dpkg-divert --package tekne-config --remove --rename \
+		--divert /usr/share/tekne/diverted/logrotate-rsyslog /etc/logrotate.d/rsyslog
+	rmdir /usr/share/tekne/diverted 2>/dev/null || true
+	# rsyslog goes back to Devuan's configuration.
+	if [ "$1" = remove ] && [ -x /etc/init.d/rsyslog ]; then
+		invoke-rc.d rsyslog restart || true
+	fi
+fi
+
+#DEBHELPER#

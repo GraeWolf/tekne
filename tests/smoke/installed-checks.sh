@@ -7,7 +7,7 @@ echo "PID1=$(cat /proc/1/comm)"
 [ -d /run/systemd/system ] && echo RUN_SYSTEMD=present || echo RUN_SYSTEMD=absent
 echo "SYSTEMD_PKGS=$(dpkg-query -W -f '${Package}\n' | grep -c systemd)"
 echo "LIVE_PKGS=$(dpkg-query -W -f '${Package} ${db:Status-Status}\n' 'live-*' tekne-installer 2>/dev/null | awk '$2 == "installed"' | wc -l)"
-echo "LIVE_FILES=$(ls /usr/lib/live/config/0161-tekne-autologin /usr/lib/live/config/0162-tekne-console /usr/local/sbin/tekne-serial-getty /usr/share/tekne-installer 2>/dev/null | wc -l)"
+echo "LIVE_FILES=$(ls /usr/lib/live/config/0161-tekne-autologin /usr/lib/live/config/0162-tekne-console /usr/lib/live/config/0163-tekne-no-kernel-log /usr/local/sbin/tekne-serial-getty /usr/share/tekne-installer 2>/dev/null | wc -l)"
 # DEC-042: autologin is on tty1 only, and only where the installer was asked
 # for it (or tekne-autologin turned it on). The live session's autologin on
 # tty1-6 must never reach an installed system.
@@ -126,6 +126,22 @@ if [ -x "${hook}" ]; then
 else
 	echo "ASUS_I8042_HOOK=missing"
 fi
+# DEC-049: rsyslog keeps the kernel's log (what dmesg shows) in kern.log,
+# from boot on, with lines written to /dev/kmsg (Tekne's sleep hooks), and
+# nothing else: no /dev/log socket. tekne-config replaces rsyslog's own
+# configuration and rotation through diversions.
+echo "KERNLOG_RUNNING=$(pgrep -x rsyslogd >/dev/null && echo yes || echo no)"
+echo "KERNLOG_BOOT=$(grep -qF "Linux version $(uname -r) " /var/log/kern.log 2>/dev/null && echo present || echo missing)"
+token="tekne-kernlog-check-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+echo "${token}" > /dev/kmsg
+i=0; while [ $i -lt 10 ] && ! grep -qF "${token}" /var/log/kern.log 2>/dev/null; do sleep 0.5; i=$((i+1)); done
+echo "KERNLOG_WRITE=$(grep -qF "${token}" /var/log/kern.log 2>/dev/null && echo written || echo missing)"
+echo "KERNLOG_MODE=$(stat -c %U:%G:%a /var/log/kern.log 2>/dev/null || echo none)"
+echo "KERNLOG_SOCKET=$([ -e /dev/log ] && echo present || echo absent)"
+echo "KERNLOG_DIVERTED=$(dpkg-divert --listpackage /etc/rsyslog.conf),$(dpkg-divert --listpackage /etc/logrotate.d/rsyslog)"
+/usr/sbin/logrotate -d /etc/logrotate.conf > /tmp/tekne-logrotate.txt 2>&1 && rotate_rc=0 || rotate_rc=$?
+echo "KERNLOG_ROTATE=$([ "${rotate_rc}" = 0 ] && grep -q '^rotating pattern: /var/log/kern.log weekly .*(8 rotations)' /tmp/tekne-logrotate.txt && echo ok || echo "failed-${rotate_rc}")"
+rm -f /tmp/tekne-logrotate.txt
 # DEC-017: UPower hybrid-sleeps at critical battery. Asking it starts the
 # daemon through D-Bus activation, which must work without systemd.
 echo "UPOWER_CRITICAL=$(upower --dump 2>/dev/null | awk '$1 == "critical-action:" { print $2; exit }')"

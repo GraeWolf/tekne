@@ -106,6 +106,10 @@ def expected(mode, luks, autologin=False, nomodeset=False):
         "NOMODESET": "yes" if nomodeset else "no",
         "NOMODESET_CFG": "present" if nomodeset else "absent",
         "XWRAPPER_ROOTLESS": "yes",
+        "KERNLOG_RUNNING": "yes", "KERNLOG_BOOT": "present", "KERNLOG_WRITE": "written",
+        "KERNLOG_MODE": "root:adm:640", "KERNLOG_SOCKET": "absent",
+        "KERNLOG_DIVERTED": "tekne-config,tekne-config", "KERNLOG_ROTATE": "ok",
+        "KERNLOG_HIBERNATE": "kept",
     }
 
 
@@ -217,7 +221,10 @@ def boot_and_check(mode, luks, disk, vars_path, workdir, autologin=False):
 
             # Hibernate: the VM powers itself off once the image is written.
             token = secrets.token_hex(8)
+            # DEC-049: a line in the kernel log just before the hibernation
+            # must still be in kern.log after the resume.
             con.send(f"echo {token} > /dev/shm/tekne-hibernate-test; "
+                     f"echo {password} | sudo -S -p '' sh -c 'echo tekne-kernlog-before-{token} > /dev/kmsg'; "
                      f"echo {password} | sudo -S -p '' loginctl hibernate\n")
             try:
                 proc.wait(timeout=HIBERNATE_TIMEOUT)
@@ -257,6 +264,13 @@ def boot_and_check(mode, luks, disk, vars_path, workdir, autologin=False):
                 seen = con.expect_any([token, "login:", "No such file"], CMD_TIMEOUT)
             results["HIBERNATE"] = "resumed" if seen == token else "cold boot (resume failed)"
             if seen == token:
+                con.expect("$ ", CMD_TIMEOUT)
+                kept = shell_flag(
+                    con, f"echo {password} | sudo -S -p '' sh -c 'echo tekne-kernlog-after-{token} > /dev/kmsg; "
+                         f"for i in $(seq 10); do grep -q tekne-kernlog-after-{token} /var/log/kern.log && break; "
+                         f"sleep 1; done; grep -q tekne-kernlog-before-{token} /var/log/kern.log "
+                         f"&& grep -q tekne-kernlog-after-{token} /var/log/kern.log'", "KERNLOG_KEPT")
+                results["KERNLOG_HIBERNATE"] = "kept" if kept else "missing"
                 con.send(f"echo {password} | sudo -S -p '' poweroff\n")
             stop(proc, CMD_TIMEOUT)
         finally:

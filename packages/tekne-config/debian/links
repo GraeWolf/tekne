@@ -1,1 +1,3 @@
 usr/share/fontconfig/conf.avail/60-tekne-nerd-symbols.conf etc/fonts/conf.d/60-tekne-nerd-symbols.conf
+usr/share/tekne/rsyslog/rsyslog.conf etc/rsyslog.conf
+usr/share/tekne/rsyslog/logrotate etc/logrotate.d/rsyslog
