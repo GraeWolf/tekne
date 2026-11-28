@@ -824,8 +824,8 @@ to the other slot ended them.
   resumes, and suspend works afterwards.
 
 **Phase 22: a kernel log.** Not started.
-- A new DEC: whether Tekne keeps a kernel log on disk, and with what. If it does, it's
-  in a `tekne-*` package, rotated, and needs no systemd.
+- A new DEC (DEC-049): whether Tekne keeps a kernel log on disk, and with what. If it
+  does, it's in a `tekne-*` package, rotated, and needs no systemd.
 - ✅ If Tekne ships one, `install.py` checks that installed systems write the kernel
   log to disk; the live session stays as it is.
 - ✅ (maintainer) The laptop's hand-installed `rsyslog` is replaced by, or matches,

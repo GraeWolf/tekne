@@ -505,3 +505,6 @@ When a decision changes, edit the entry in place and add a dated line to its
 - **Why:** NVIDIA's DDX can't drive outputs (DEC-041), and with the AMD GPU driving the panel no `modesetting` setup showed a picture on HDMI (SPEC §10.7, Phase 18). With the NVIDIA GPU driving every screen, HDMI works. Opt-in and decided from the hardware, so no machine without a MUX changes (DEC-047).
 - **Not:** a default NVIDIA mode, switching without a reboot, or supergfxctl (it expects systemd, and its own site calls it deprecated).
 - **History:** 2026-11-26 reserved and proposed after the trial in DEC-041's History (SPEC §10.7, Phase 24). Same day, decided by the maintainer, who accepted every recommendation (SPEC §10.8, M1–M6). Built in Phase 24, after Phases 21–23.
+
+### DEC-049 A kernel log on disk (reserved)
+- **Status:** Proposed
