@@ -654,7 +654,7 @@ alone (AGENTS.md).
 5. **Hibernation after days of uptime (V3, DEC-017).** "Error -12 creating image"
    means the kernel couldn't free enough memory for the image. Find why, and make it
    work; with NVIDIA's driver a failed hibernation also stops suspend working until a
-   power-off.
+   power-off. Not reproduced in Phase 21 (2026-11-30).
 6. **A kernel log by default?** Tekne keeps no log on disk, so the 0.3-rc1 hangs
    (§9.6, S1–S4) went unexplained until `rsyslog` was installed by hand. Decide, as a
    new DEC, whether Tekne ships one and which. Decided on 2026-11-27: `rsyslog` keeps
@@ -801,7 +801,7 @@ to the other slot ended them.
   RTX 3060 and the GPU was off again 22 s later, an unplug and replug left it off,
   the AMD audio stayed as TLP sets it, and the speakers and headphones worked.
 
-**Phase 21: sleep on the laptop.** In progress.
+**Phase 21: sleep on the laptop.** ✔ Complete (2026-11-30).
 - The lid-closed wake about every 20 minutes (DEC-046) and the hibernation that fails
   after days of uptime (V3): find the causes and fix them, with DEC-046, DEC-017 and
   docs/testing.md.
@@ -812,9 +812,16 @@ to the other slot ended them.
   where the ASUS N-KEY USB keyboard (`0b05:19b6`) is. `installed-checks.sh` checks
   that it does nothing in QEMU and acts on a fake sysfs with that keyboard.
   DEC-044, DEC-046, docs/desktop-stack.md and docs/testing.md.
-- The hibernation: none of the six since 2026-10-25 failed with "Error -12"; the one
-  on 2026-11-19 left no image, cause unknown. Still to investigate.
-- ✅ The QEMU install cases still hibernate and resume.
+- The hibernation: not reproduced. None of the six in the kernel log since
+  2026-10-25 failed with "Error -12", and after three days of uptime the seventh
+  succeeded with about 2 GB to spare (DEC-017's History). The 0.3-rc5 failure was on
+  kernel 7.2.9 and NVIDIA 615.71.10; the laptop now runs 7.2.11 and 620.70.06. The one
+  on 2026-11-19 left no image, cause unknown, during the weeks the system SSD's old
+  M.2 slot was failing (DEC-041's History). Nothing is changed.
+- Not in this phase, noted on the way: the laptop's battery drains about 1.7% an hour
+  in s2idle with the lid closed, and its Wi-Fi card (`mt7921e`) times out restoring
+  after every hibernation (error -110) and comes back by reloading its firmware.
+- ✅ The QEMU install cases still hibernate and resume. Passed in CI run 46006936146.
 - ✅ (maintainer) A night with the lid closed on battery has no periodic wakes, or
   DEC-046 records why they can't be stopped. Passed 2026-11-27 with `tekne-config`
   `0.4~rc1~dev142.g5f27d3d` (CI run 46006936146 passed at `5f27d3d`): after a reboot,
@@ -822,7 +829,9 @@ to the other slot ended them.
   the USB keyboard still woke the laptop, and a day with the lid closed on battery
   (08:59 to 20:35, 76% to 56%) had no wake until the lid was opened.
 - ✅ (maintainer) After at least three days of uptime, a hibernation succeeds and
-  resumes, and suspend works afterwards.
+  resumes, and suspend works afterwards. Passed 2026-11-30: 3 days and 6 minutes
+  after boot, with the usual programs open, the laptop hibernated, resumed into the
+  same boot with the session intact, and then suspended and woke from a key press.
 
 **Phase 22: a kernel log.** In progress. Maintainer's answers (2026-11-27, §10.9):
 rsyslog keeps the kernel's log on installed systems (DEC-049).
