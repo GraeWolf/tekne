@@ -26,7 +26,10 @@ Then:
      backports, Brave and XLibre too.
   5. Check every Tekne package moved to this build's version, that the
      index came from the test repository, and that its decoy base-files
-     wasn't installed. Then turn on autologin the way an existing encrypted
+     wasn't installed. tekne-neovim (DEC-050) is new: it must arrive with
+     tekne-desktop beside Debian's neovim and divert its /usr/bin/nvim; then
+     Debian's neovim and neovim-runtime are removed, and nothing else with
+     them. Then turn on autologin the way an existing encrypted
      install does (DEC-042): "tekne-autologin on". Power off.
   6. Boot again, since a kernel upgrade takes effect only after a reboot,
      then run install.py's checks with autologin: tty1 starts X with no
@@ -54,7 +57,7 @@ PREVIOUS = os.path.join(HERE, "previous-release")
 RELEASES_URL = "https://github.com/GraeWolf/tekne/releases/download"
 WORK = os.path.join(OUT, "upgrade-test")
 TEST_REPO = os.path.join(OUT, "test-repo")
-PACKAGES = ["tekne-apt-sources", "tekne-branding", "tekne-config", "tekne-desktop"]
+PACKAGES = ["tekne-apt-sources", "tekne-branding", "tekne-config", "tekne-desktop", "tekne-neovim"]
 UPGRADE_TIMEOUT = 1800
 BEGIN, END = install.BEGIN, install.END
 
@@ -94,6 +97,15 @@ DEBIAN_FRONTEND=noninteractive apt-get -y --with-new-pkgs \
 	-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade >/tmp/up/upgrade.log 2>&1 \
 	&& echo APT_UPGRADE=ok || { echo APT_UPGRADE=failed; tail -n 30 /tmp/up/upgrade.log; dmesg | tail -n 20; free -m; }
 echo "UPGRADED_PACKAGES=$(grep -c '^Setting up ' /tmp/up/upgrade.log)"
+# DEC-050: the upgrade leaves Debian's neovim installed beside tekne-neovim,
+# which diverts its /usr/bin/nvim. Then remove it, as the CHANGELOG suggests,
+# so the installed-system checks see where an admin ends up; nothing else may
+# go with it (the AFTER_ lines below come after the removal).
+echo "NVIM_DEBIAN_BEFORE=$(dpkg-query -W -f '${db:Status-Status}' neovim 2>/dev/null)"
+echo "NVIM_UPGRADE_DIVERTED=$(dpkg-divert --listpackage /usr/bin/nvim)"
+DEBIAN_FRONTEND=noninteractive apt-get -y remove neovim neovim-runtime >/tmp/up/remove.log 2>&1 \
+	&& echo NVIM_DEBIAN_REMOVED=ok || { echo NVIM_DEBIAN_REMOVED=failed; tail -n 20 /tmp/up/remove.log; }
+echo "NVIM_REMOVED_OTHERS=$(grep '^Removing ' /tmp/up/remove.log | grep -cv -e '^Removing neovim ' -e '^Removing neovim-runtime ')"
 cp /tmp/up/sources.list /etc/apt/sources.list
 dpkg-query -W -f 'AFTER_${Package}=${Version}\n' @PKGS@
 echo "BASE_FILES=$(dpkg-query -W -f '${Version}' base-files)"
@@ -210,7 +222,7 @@ def main():
     if len(args) > 1 or (args and args[0].startswith("-")):
         sys.exit(__doc__)
 
-    debs = {p: glob.glob(os.path.join(OUT, "packages", f"{p}_*_all.deb")) for p in PACKAGES}
+    debs = {p: glob.glob(os.path.join(OUT, "packages", f"{p}_*.deb")) for p in PACKAGES}
     if not all(len(d) == 1 for d in debs.values()) or not os.path.isdir(os.path.join(TEST_REPO, "repo")):
         sys.exit("error: needs this build's out/packages/ and out/test-repo/; run sudo scripts/build.sh first")
     new = {p: deb_field(d[0], "Version") for p, d in debs.items()}
@@ -251,8 +263,14 @@ def main():
     upgraded = time.monotonic()
 
     problems = []
+    # DEC-050: an upgrade from 0.3 starts with Debian's neovim installed, which
+    # tekne-neovim must coexist with (no Conflicts: tekne-desktop would be held
+    # back); a kept case from this build never had it.
+    nvim_before = "installed" if not args else results.get("NVIM_DEBIAN_BEFORE")
     for key, want in [("APT_UPDATE", "ok"), ("APT_UPGRADE", "ok"), ("KEYRING_BEFORE", "present"),
-                      ("AUTOLOGIN_ON", "ok" if luks else "plain")]:
+                      ("AUTOLOGIN_ON", "ok" if luks else "plain"),
+                      ("NVIM_DEBIAN_BEFORE", nvim_before), ("NVIM_UPGRADE_DIVERTED", "tekne-neovim"),
+                      ("NVIM_DEBIAN_REMOVED", "ok"), ("NVIM_REMOVED_OTHERS", "0")]:
         if results.get(key) != want:
             problems.append(f"{key}: {results.get(key)!r}")
     if results.get("ONE_TIME") not in ("done", "not-needed"):

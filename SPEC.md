@@ -72,6 +72,7 @@ In practice this means:
 | `tekne-branding` | `os-release` via `dpkg-divert` (owned by `base-files`; `/etc/issue` is a conffile and can't be diverted, see DEC-035), wallpaper, GRUB theme, logo, rendered from `branding/` (DEC-034). |
 | `tekne-nvidia-repo` | From 0.3, opt-in: NVIDIA's APT repository, its checksum-pinned key and a pin limited to the display driver (DEC-041, DEC-026). In Tekne's repository, not the ISO. |
 | `tekne-nvidia` | From 0.3, opt-in: NVIDIA's driver from that repository, plus runtime power management for the GPU's audio function, modprobe options and `tekne-prime-run` (DEC-041). In Tekne's repository, not the ISO. |
+| `tekne-neovim` | From 0.4: neovim from upstream's release tarball, pinned by SHA-256, in `/usr/lib/tekne-neovim/`, with its alternatives and diversions of Debian's `neovim` paths (DEC-050). Tekne's only `amd64` package. In the ISO, through `tekne-desktop`, and in Tekne's repository. |
 | `tekne-installer` | The gum TUI installer ([docs/installer.md](docs/installer.md)) and the QEMU-only `tekne-autoinstall` init script. Installed in the live image only, purged from the target. |
 
 Rule: **no loose overlay files for anything a user might need updated.** The
@@ -498,6 +499,11 @@ so it most likely waits for Freia to become stable. The options:
 | neovim | 0.10.4 | 0.12.4 | Yes: a Linux x86_64 tarball per release | Moderate: newer libuv, LuaJIT and tree-sitter |
 | alacritty | 0.15.1 | 0.17.0 | No Linux binaries | Hard: Debian builds Rust programs from packaged crates, which Excalibur has in older versions |
 
+Checked again for Phase 23 on 2026-12-05: Freia has neovim 0.12.6 and upstream 0.12.7,
+and rebuilding Freia's neovim is hard, not moderate. It needs tree-sitter 0.26, a Rust
+package whose build needs about 50 crates that Excalibur has in older versions or not at
+all, like alacritty. DEC-050 packages upstream's tarball.
+
 ### 9.6 Maintainer's answers (2026-10-03)
 - **Q1, NVIDIA source:** Devuan's `excalibur-backports`, with DEC-036's pin extended to the driver packages (DEC-041). NVIDIA's own repository was the alternative.
 - **Q2, keyring with autologin:** one password prompt per session, at the first app that needs a secret (DEC-042). An empty-password keyring was the alternative.
@@ -661,7 +667,9 @@ alone (AGENTS.md).
    the kernel's log on installed systems (DEC-049, Phase 22).
 7. **A newer neovim (§9.5, Q6).** Excalibur has 0.10.4. Decide, as a new DEC, how to
    provide a newer one: §9.5's candidates are a verified upstream tarball and a
-   rebuild of Freia's source; the Freia CI job is out (U4).
+   rebuild of Freia's source; the Freia CI job is out (U4). Decided on 2026-12-05:
+   upstream's release tarball, pinned and packaged as `tekne-neovim` (DEC-050,
+   Phase 23).
 8. **VS Code-family editors and the keyring (DEC-030).** Done on 2026-10-22: Cursor,
    VS Code and VSCodium need `"password-store": "gnome-libsecret"` in their runtime
    arguments, written up in docs/customizing.md and docs/desktop-stack.md.
@@ -859,13 +867,27 @@ rsyslog keeps the kernel's log on installed systems (DEC-049).
   anacron's first run (12:53, on AC) rotated kern.log by Tekne's rule, and the old
   `syslog` files stayed as they were.
 
-**Phase 23: a newer neovim.** Not started.
+**Phase 23: a newer neovim.** In progress. Maintainer's answers (2026-12-05, §10.10):
+upstream's release tarball, packaged as `tekne-neovim` (DEC-050).
 - A new DEC (DEC-050): how a newer neovim is provided (§9.5), pinned by checksum like
   every external input.
+- `packages/tekne-neovim`: neovim 0.12.7 from `vendor/neovim.pin`, checked by
+  `scripts/build-packages.sh`, in `/usr/lib/tekne-neovim/`, with diversions for the four
+  paths it shares with Debian's package and its own alternatives. `tekne-desktop`
+  depends on it instead of `neovim`. It's Tekne's first `amd64` package, so the release,
+  publishing and test scripts stop assuming `_all.deb`, and it's published with the
+  others, as optional for releases before 0.4. `.github/workflows/upstream-check.yml`
+  checks the pins weekly. DEC-050, docs/desktop-stack.md, docs/customizing.md,
+  docs/building.md and docs/installer.md.
 - ✅ An installed system's `nvim --version` reports the new version, and
-  `upgrade.py` moves an installed 0.3 to it.
+  `upgrade.py` moves an installed 0.3 to it. `installed-checks.sh` also checks the
+  diversion, the parsers, the Python provider, `:help`, the man page and the
+  alternatives, and that Debian's `neovim` isn't installed; `upgrade.py` checks that
+  `tekne-desktop` isn't held back and removes Debian's `neovim` before those checks.
 - ✅ (maintainer) neovim on the laptop is the new version, with its configuration
-  working.
+  working: a file edited, tree-sitter highlighting in Lua and Markdown,
+  `:checkhealth` without errors, and `"+y` reaching the X clipboard, plus a
+  configuration of the maintainer's own if one is set up (N11).
 
 **Phase 24: HDMI through the GPU MUX.** Not started. Planned on 2026-11-26, and the
 maintainer accepted every recommendation (§10.8, M1–M6); it comes after Phases 21–23
@@ -950,6 +972,47 @@ recommendation the same day.
   cron doesn't catch up. `tekne-config` depends on `anacron` too, which runs missed
   daily and weekly jobs at boot and hourly, on AC (Debian's default), and the live
   session keeps it off. Recommended, and accepted the same day.
+
+### 10.10 Maintainer's answers for Phase 23 (2026-12-05)
+The agent's questions, each with its recommendation, after checking the versions
+(Excalibur 0.10.4-8+deb13u1, nothing in backports, Freia 0.12.6-2, upstream 0.12.7),
+upstream's tarball and a rebuild of Freia's source (§9.5). The maintainer accepted
+every recommendation the same day.
+- **N1, source:** upstream's Linux x86_64 release tarball. Recommended.
+  (Alternatives: building upstream's source with its bundled, checksum-pinned
+  dependencies; rebuilding Freia's source, which needs about 50 newer Rust crates.)
+- **N2, version:** 0.12.7, then upstream's 0.12.x patch releases. 0.13 and later are
+  planned bumps checked on the laptop. Recommended.
+- **N3, package:** a new `tekne-neovim`, pinned in `vendor/neovim.pin` and checked by
+  `build-packages.sh` like DEC-043's font; installed in `/usr/lib/tekne-neovim/` with
+  debug symbols stripped; depending on what `dh_shlibdeps` finds, recommending what
+  Debian's does, and providing `neovim (= VERSION)`. Recommended.
+- **N4, Excalibur's neovim:** no Conflicts, since `apt upgrade` never removes a
+  package. `tekne-neovim` diverts `/usr/bin/nvim`, `nvim.1.gz`, `nvim.desktop` and the
+  icon to `/usr/share/tekne/diverted/`, as DEC-049 does, and `tekne-desktop` depends on
+  it instead of `neovim`. Debian's package stays on upgraded systems until the admin
+  removes it. Recommended. (Alternative: Conflicts and `apt full-upgrade`.)
+- **N5, alternatives:** `vi`, `vim`, `view`, `ex`, `vimdiff` and `editor` under
+  `tekne-neovim`'s own paths, at Debian's priority, 30, so `editor` stays nano.
+  Recommended. (Alternative: priority 50, making neovim the default `editor`.)
+- **N6, updates:** the agent bumps the pin in one commit through CI; the build never
+  looks for new releases; a weekly CI workflow opens an issue when a pinned GitHub
+  release (neovim, Nerd Fonts) is behind upstream. Recommended.
+- **N7, security fixes:** an upstream release fixing a security issue gets a Tekne
+  point release with only that change; others wait for the next release.
+  Recommended.
+- **N8, the live ISO:** ships `tekne-neovim`, in the live session too. The size change
+  is a few MB, against about 164 MB to spare under DEC-020's limit. Recommended.
+- **N9, `upgrade.py`:** `tekne-desktop` isn't held back, `tekne-neovim` is installed
+  and diverts `/usr/bin/nvim`, and after Debian's `neovim` and `neovim-runtime` are
+  removed the installed-system checks pass. Recommended.
+- **N10, `installed-checks.sh` and `install.py`:** the version, the parsers, the Python
+  provider, `:help`, the man page, the alternatives and no Debian `neovim`, checked on
+  every installed and upgraded system; `install.py` adds nothing else. Recommended.
+- **N11, "with its configuration working":** the laptop has no `~/.config/nvim`. The
+  check is neovim's defaults (a file edited, tree-sitter highlighting in Lua and
+  Markdown, `:checkhealth` without errors, `"+y` reaching the X clipboard), plus a
+  configuration of the maintainer's own if one is set up. Recommended.
 
 ## 11. Notes for coding-agent sessions
 The full working rules are in [AGENTS.md](AGENTS.md). In short:

@@ -1,0 +1,7 @@
+tekne-neovim (0.4) unstable; urgency=medium
+
+  * Initial release (DEC-050): neovim 0.12.7 from upstream's Linux x86_64
+    release, pinned by SHA-256, in /usr/lib/tekne-neovim/, with its own
+    alternatives and diversions of the four paths Debian's neovim shares.
+
+ -- Tekne project <noreply@tekne.invalid>  Sat, 05 Dec 2026 12:00:00 +0000

@@ -1,0 +1,39 @@
+# Weekly check of the pinned upstream releases (DEC-050): neovim's tarball and
+# Nerd Fonts' symbols fonts (DEC-043). scripts/check-upstream-pins.sh opens an
+# issue when upstream has a newer release, or when a pinned asset no longer
+# matches its pin. It changes nothing: a pin is updated by a reviewed commit
+# that goes through CI like any other (docs/building.md, "Pinned inputs").
+name: upstream-check
+
+on:
+  schedule:
+    # Mondays at 06:17 UTC.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: upstream-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Actions are pinned by commit (AGENTS.md: pin every external input).
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Exit 1 means findings, each now an open issue, so the run passes;
+      # exit 2 means upstream couldn't be asked, and the run fails.
+      - name: Compare the pins with upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: scripts/check-upstream-pins.sh --open-issues || [ "$?" = 1 ]

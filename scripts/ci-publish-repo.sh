@@ -29,9 +29,10 @@ MODE="${1:?usage: $0 fetch|build WORK}"
 WORK="${2:?usage: $0 fetch|build WORK}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 PACKAGES="tekne-apt-sources tekne-branding tekne-config tekne-desktop"
-# From 0.3 (DEC-041): published when a release has them, checked the same way.
-# Releases from before 0.3 don't, and still count.
-OPTIONAL_PACKAGES="tekne-nvidia-repo tekne-nvidia"
+# Published when a release has them, checked the same way: the NVIDIA packages
+# from 0.3 (DEC-041), tekne-neovim from 0.4 (DEC-050). Releases from before
+# them don't have them, and still count.
+OPTIONAL_PACKAGES="tekne-nvidia-repo tekne-nvidia tekne-neovim"
 
 fetch() {
 	mkdir -p "${WORK}"
@@ -113,13 +114,17 @@ check_release() {
 		# GitHub renames assets with special characters ("~" becomes "."), so
 		# a release's file may not keep the name build-info.txt records. Find
 		# it by what's inside, check it under its real name, and restore that.
-		name="${p}_${pkgver}_all.deb"
-		want="$(field deb | awk -v f="${name}" '$1 == f { print $2 }')"
+		# The name build-info.txt records gives the architecture: "all", or
+		# "amd64" for tekne-neovim (DEC-050).
+		name="$(field deb | awk -v p="${p}_${pkgver}_" 'index($1, p) == 1 { print $1 }')"
+		[ "$(echo "${name}" | grep -c .)" -le 1 ] || die "${tag}: build-info.txt has two ${p} packages"
+		want=""
+		[ -z "${name}" ] || want="$(field deb | awk -v f="${name}" '$1 == f { print $2 }')"
 		if [ -z "${want}" ]; then
 			case " ${OPTIONAL_PACKAGES} " in
 				*" ${p} "*) continue ;;	# a release from before the package existed
 			esac
-			die "${tag}: build-info.txt has no checksum for ${name}"
+			die "${tag}: build-info.txt has no checksum for ${name:-${p} ${pkgver}}"
 		fi
 		found=""
 		for deb in "${dir}/${p}_"*.deb; do

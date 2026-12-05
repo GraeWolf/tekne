@@ -118,6 +118,7 @@ virtual disks. It then boots each installed disk, logs in over serial, and runs
 - No live-* packages remain.
 - Hostname, timezone, locale and keyboard match the answers file; root is locked; the user is in `sudo`.
 - Tekne's firewall is loaded, and the right GRUB package is installed.
+- neovim is `tekne-neovim`'s (DEC-050): `nvim --version` matches `vendor/neovim.pin`, `/usr/bin/nvim` is diverted by `tekne-neovim`, a headless neovim loads all seven parsers, has its Python provider and finds its help, `man -w nvim` finds Tekne's page, `vi`, `vim`, `view`, `ex` and `vimdiff` resolve to it and `editor` lists it, and Debian's `neovim` isn't installed.
 - The swapfile is active and RAM-sized, and the kernel's `resume=`/`resume_offset=` match the root filesystem and swapfile.
 - Autologin (DEC-042). The LUKS cases ask for it:
   - tty1's getty runs through `tekne-autologin-getty tester`, no other getty logs in automatically, and the boot's one automatic login has been used. X's output is in `startx.log`.
@@ -130,4 +131,4 @@ virtual disks. It then boots each installed disk, logs in over serial, and runs
 
 Then it hibernates each installed system with `loginctl hibernate`, boots the disk again, and checks that the same session resumed (a token written to `/dev/shm` before hibernating is still there). In the LUKS cases, X is running on tty1 while it hibernates.
 
-`tests/smoke/upgrade.py` installs the previous release with UEFI and LUKS, upgrades it through apt, and turns autologin on with `tekne-autologin on`, the way an existing install does. The reboot is then checked like the LUKS cases above.
+`tests/smoke/upgrade.py` installs the previous release with UEFI and LUKS, upgrades it through apt (which must install `tekne-neovim` beside Debian's `neovim` and divert its `nvim`; Debian's `neovim` and `neovim-runtime` are then removed, and nothing else with them), and turns autologin on with `tekne-autologin on`, the way an existing install does. The reboot is then checked like the LUKS cases above.

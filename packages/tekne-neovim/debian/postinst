@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+
+# DEC-050: the alternatives Debian's neovim registers, at its priority (30),
+# but under tekne-neovim's own paths, so removing Debian's package keeps them.
+# nano (40) stays the default editor.
+if [ "$1" = configure ]; then
+	nvim=/usr/lib/tekne-neovim/bin/nvim
+	update-alternatives --install /usr/bin/editor editor "${nvim}" 30 \
+		--slave /usr/share/man/man1/editor.1.gz editor.1.gz /usr/share/man/man1/nvim.1.gz
+	update-alternatives --install /usr/bin/vi vi "${nvim}" 30
+	update-alternatives --install /usr/bin/vim vim "${nvim}" 30
+	update-alternatives --install /usr/bin/ex ex /usr/libexec/tekne-neovim/ex 30
+	update-alternatives --install /usr/bin/view view /usr/libexec/tekne-neovim/view 30
+	update-alternatives --install /usr/bin/vimdiff vimdiff /usr/libexec/tekne-neovim/vimdiff 30
+fi
+
+#DEBHELPER#

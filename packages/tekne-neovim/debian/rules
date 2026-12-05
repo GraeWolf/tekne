@@ -1,0 +1,41 @@
+#!/usr/bin/make -f
+# neovim from upstream's release tarball (DEC-050). scripts/build-packages.sh
+# downloads it, checks it against vendor/neovim.pin and unpacks it into
+# vendor/neovim/. Nothing is compiled.
+
+NVIM_VERSION := $(shell sed -n 's/^VERSION=//p' vendor/neovim.pin)
+PKG := debian/tekne-neovim
+PREFIX := $(PKG)/usr/lib/tekne-neovim
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	[ -x vendor/neovim/bin/nvim ] || { echo "vendor/neovim/ is missing: build with scripts/build.sh" >&2; exit 1; }
+	grep -aqF 'NVIM v$(NVIM_VERSION)' vendor/neovim/bin/nvim \
+		|| { echo "vendor/neovim/bin/nvim isn't neovim $(NVIM_VERSION)" >&2; exit 1; }
+
+# nvim finds its runtime (share/nvim/runtime) and parsers (lib/nvim) next to
+# its own binary, so they keep the tarball's layout. The man page, desktop
+# entry and icon go where Debian's are, and preinst diverts Debian's.
+override_dh_auto_install:
+	install -d $(PREFIX)/share
+	cp -a vendor/neovim/bin vendor/neovim/lib $(PREFIX)/
+	cp -a vendor/neovim/share/nvim $(PREFIX)/share/
+	install -D -m 0644 vendor/neovim/share/man/man1/nvim.1 $(PKG)/usr/share/man/man1/nvim.1
+	install -D -m 0644 vendor/neovim/share/applications/nvim.desktop $(PKG)/usr/share/applications/nvim.desktop
+	install -D -m 0644 vendor/neovim/share/icons/hicolor/128x128/apps/nvim.png \
+		$(PKG)/usr/share/icons/hicolor/128x128/apps/nvim.png
+
+# Upstream ships nvim with its debug information: stripped, about 11 MB down
+# to 8, with no -dbgsym package. dwz would only rewrite what's stripped.
+override_dh_strip:
+	dh_strip --no-automatic-dbgsym
+
+override_dh_dwz:
+
+# The parsers are nvim's plugins, loaded by path, not shared libraries.
+override_dh_makeshlibs:
+
+override_dh_gencontrol:
+	dh_gencontrol -- -Vtekne:Neovim-Version=$(NVIM_VERSION)

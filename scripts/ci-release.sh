@@ -30,14 +30,18 @@ field() { sed -n "s/^$1: //p" "${INFO}"; }
 # 2. Every file is there, under the size limit, and the checksum verifies.
 #    The .debs are the ones installed systems get from Tekne's APT repository
 #    once the release is published (DEC-040); tekne-installer belongs only in
-#    the live image. Each must match the checksum the build recorded.
+#    the live image. Each must match the checksum the build recorded. Most
+#    are "all"; tekne-neovim is "amd64" (DEC-050), so the file is found by the
+#    name build-info.txt records.
 FILES="${DIR}/${NAME}.iso ${DIR}/${NAME}.iso.sha256 ${DIR}/${NAME}.packages ${INFO}"
 PKG_VERSION="$(field package_version)"
-for p in tekne-apt-sources tekne-branding tekne-config tekne-desktop tekne-nvidia-repo tekne-nvidia; do
-	deb="${DIR}/packages/${p}_${PKG_VERSION}_all.deb"
+for p in tekne-apt-sources tekne-branding tekne-config tekne-desktop tekne-neovim tekne-nvidia-repo tekne-nvidia; do
+	name="$(field deb | awk -v p="${p}_${PKG_VERSION}_" 'index($1, p) == 1 { print $1 }')"
+	[ "$(echo "${name}" | grep -c .)" = 1 ] || die "build-info.txt has no single ${p} ${PKG_VERSION} .deb"
+	deb="${DIR}/packages/${name}"
 	[ -f "${deb}" ] || die "${deb} missing"
-	want="$(field deb | awk -v f="$(basename "${deb}")" '$1 == f { print $2 }')"
-	[ -n "${want}" ] || die "build-info.txt has no checksum for $(basename "${deb}")"
+	want="$(field deb | awk -v f="${name}" '$1 == f { print $2 }')"
+	[ -n "${want}" ] || die "build-info.txt has no checksum for ${name}"
 	[ "$(sha256sum < "${deb}" | cut -d' ' -f1)" = "${want}" ] || die "$(basename "${deb}") doesn't match build-info.txt"
 	FILES="${FILES} ${deb}"
 done

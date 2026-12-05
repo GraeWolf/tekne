@@ -1,0 +1,29 @@
+Source: tekne-neovim
+Section: editors
+Priority: optional
+Maintainer: Tekne project <noreply@tekne.invalid>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: tekne-neovim
+# Upstream's binary is x86_64 only, like Tekne (DEC-009).
+Architecture: amd64
+# dh_shlibdeps finds libc6 and libgcc-s1: upstream links everything else in.
+Depends: ${shlibs:Depends}, ${misc:Depends}
+# As Debian's neovim: the Python provider, and the X clipboard for "+y.
+Recommends: python3-pynvim, xclip | xsel, xxd
+# Satisfies packages that need neovim (neovim-qt, vim-* add-ons) without
+# Debian's 0.10. No Conflicts: apt upgrade, Tekne's upgrade, never removes a
+# package, so Debian's neovim may stay installed; its four shared paths are
+# diverted instead (preinst).
+Provides: neovim (= ${tekne:Neovim-Version}), editor
+Description: Neovim text editor, from upstream's release (Tekne)
+ Neovim ${tekne:Neovim-Version}, from upstream's Linux x86_64 release tarball,
+ pinned by SHA-256 (DEC-050). Excalibur has 0.10.
+ .
+ Installed in /usr/lib/tekne-neovim/, with its own runtime and tree-sitter
+ parsers, and linked as /usr/bin/nvim. It registers the vi, vim, view, ex,
+ vimdiff and editor alternatives at the priority Debian's neovim uses.
+ Debian's neovim can stay installed: its nvim, man page, desktop entry and
+ icon are diverted to /usr/share/tekne/diverted/ while this package is.

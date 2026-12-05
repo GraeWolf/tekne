@@ -41,7 +41,10 @@ run use the host's network, so the host's firewall can't get in the way.
    Debian form, e.g. `0.1~rc2~dev40.gabc1234`, so every build upgrades the
    last.
 3. **Packages.** Every directory under `packages/` is built with debhelper into
-   `out/packages/`. `tekne-branding` also renders the SVGs in `branding/`.
+   `out/packages/`. `tekne-branding` also renders the SVGs in `branding/`. Each
+   `vendor/*.pin` (Nerd Fonts in `tekne-config`, neovim in `tekne-neovim`) is
+   downloaded, refused unless its SHA-256 matches, and unpacked for its package.
+   `tekne-neovim` is the one `amd64` package; the rest are `all`.
 4. **live-build.** `live-build/auto/config` holds every `lb config` option.
    The package lists and Tekne's packages are installed, then the chroot hooks
    run in order:
@@ -112,6 +115,9 @@ a green run into a draft release (see "Release" below).
 `.github/workflows/publish-repo.yml` (DEC-040) publishes Tekne's APT
 repository when a release is published; see "Release".
 
+`.github/workflows/upstream-check.yml` (DEC-050) compares the pinned upstream
+releases with upstream every Monday; see "Pinned inputs".
+
 ## Where to change things
 
 | To change | Edit | Notes |
@@ -141,10 +147,28 @@ one commit and note it in CHANGELOG.md.
 | Tekne's, Brave's and XLibre's signing keys | `packages/tekne-apt-sources/keys/` and `keys/SHA256SUMS` (checked when the package builds); Tekne's fingerprints are in DEC-040, and rotating its signing subkey is above |
 | The previous release, for the upgrade test | `tests/smoke/previous-release`: tag, ISO name and SHA-256 |
 | Melia's signing key | `packages/tekne-config/files/usr/share/tekne/keyrings/melia.gpg`, and its fingerprint in `tekne-get-melia` |
-| GitHub Actions | `.github/workflows/build.yml` and `publish-repo.yml`: each `uses:` names a commit |
+| Nerd Fonts' symbols fonts (DEC-043) | `packages/tekne-config/vendor/nerd-fonts.pin`: version, URL and SHA-256 |
+| neovim (DEC-050) | `packages/tekne-neovim/vendor/neovim.pin`: version, URL and SHA-256 of upstream's `nvim-linux-x86_64.tar.gz` |
+| GitHub Actions | `.github/workflows/build.yml`, `publish-repo.yml` and `upstream-check.yml`: each `uses:` names a commit |
 
 Packages from Devuan's mirror aren't pinned to versions: a build gets the
 current ones, and the manifest records exactly which (SPEC §5.3).
+
+The two pinned upstream releases, neovim and Nerd Fonts, are checked weekly by
+`.github/workflows/upstream-check.yml`, which runs
+`scripts/check-upstream-pins.sh` and opens an issue when upstream has a newer
+release or a pinned asset's GitHub digest no longer matches its pin. Run the
+script by hand to see the same. To move a pin to a new release:
+
+1. Download the asset and compute its SHA-256. It must equal the digest GitHub
+   shows for the asset (`gh api repos/OWNER/NAME/releases/tags/TAG --jq
+   '.assets[] | [.name, .digest]'`), and the release's tag must be signed
+   (`gh api repos/OWNER/NAME/git/ref/tags/TAG`, then `.../git/tags/SHA`: its
+   `verification.verified` is true).
+2. Change `VERSION`, `URL` and `SHA256` in one commit, with a CHANGELOG.md note,
+   and run CI on it as for any change. A minor neovim release (0.13 and later)
+   is a planned bump, checked on the development laptop. A neovim release that
+   fixes a security issue gets a Tekne point release (DEC-050).
 
 ## Tekne's APT repository
 

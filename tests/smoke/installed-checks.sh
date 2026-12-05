@@ -162,6 +162,43 @@ as_tester() { sudo -u tester env HOME=/home/tester "$@"; }
 echo "XDG_DIRS=$(as_tester sh -c '. "$HOME/.config/user-dirs.dirs" 2>/dev/null && [ -d "${XDG_DOCUMENTS_DIR:-/nonexistent}" ] && [ -d "${XDG_DOWNLOAD_DIR:-/nonexistent}" ]' && echo present || echo missing)"
 echo "CAT_ALIAS=$(as_tester bash -ic 'alias cat' 2>/dev/null | grep -q batcat && echo batcat || echo none)"
 echo "FASTFETCH_LOGO=$(as_tester env TEKNE_FASTFETCH=1 bash -ic true 2>/dev/null | grep -q '████████████████' && echo tekne || echo none)"
+# DEC-050: neovim is tekne-neovim's, upstream's release in /usr/lib/tekne-neovim/
+# (install.py compares the version with vendor/neovim.pin). Debian's 0.10 isn't
+# installed: not on new installs, and upgrade.py removes it before these checks.
+echo "NVIM_VERSION=$(as_tester nvim --version 2>/dev/null | head -n 1)"
+echo "NVIM_DIVERTED=$(dpkg-divert --listpackage /usr/bin/nvim)"
+echo "NVIM_DEBIAN=$(dpkg-query -W -f '${Package} ${db:Status-Status}\n' neovim neovim-runtime 2>/dev/null \
+	| awk '$2 == "installed" { print $1 }' | tr '\n' ' ' | sed 's/ $//' | grep . || echo none)"
+# A headless neovim as the user: every bundled parser loads and parses, the
+# Python provider (python3-pynvim) works, and :help finds its tags.
+cat > /tmp/tekne-nvim-check.lua <<'EOF'
+local bad = {}
+for _, lang in ipairs({ 'c', 'lua', 'vim', 'vimdoc', 'query', 'markdown', 'markdown_inline' }) do
+  local ok, loaded = pcall(vim.treesitter.language.add, lang)
+  if not (ok and loaded) then table.insert(bad, 'parser-' .. lang) end
+end
+if not pcall(function() vim.treesitter.get_string_parser('local x = 1', 'lua'):parse() end) then
+  table.insert(bad, 'parse')
+end
+if vim.fn.has('python3') ~= 1 then table.insert(bad, 'python3') end
+if not pcall(vim.cmd.help, 'nvim') then table.insert(bad, 'help') end
+io.stdout:write(#bad == 0 and 'ok' or table.concat(bad, ','))
+EOF
+chmod 644 /tmp/tekne-nvim-check.lua
+nvim_out="$(as_tester nvim -l /tmp/tekne-nvim-check.lua 2>/dev/null)" || nvim_out="failed-$?"
+echo "NVIM_RUNTIME=${nvim_out:-empty}"
+rm -f /tmp/tekne-nvim-check.lua
+echo "NVIM_MAN=$([ "$(man -w nvim 2>/dev/null)" = /usr/share/man/man1/nvim.1.gz ] \
+	&& [ "$(dpkg-divert --listpackage /usr/share/man/man1/nvim.1.gz)" = tekne-neovim ] && echo tekne || echo other)"
+nvim_alts=""
+for a in vi vim view ex vimdiff; do
+	case "$(readlink -f "/usr/bin/${a}")" in
+		/usr/lib/tekne-neovim/*|/usr/libexec/tekne-neovim/*) ;;
+		*) nvim_alts="${nvim_alts}${a}," ;;
+	esac
+done
+update-alternatives --list editor 2>/dev/null | grep -qx /usr/lib/tekne-neovim/bin/nvim || nvim_alts="${nvim_alts}editor,"
+echo "NVIM_ALTERNATIVES=${nvim_alts:-ok}"
 # Phase 14 (DEC-042). With autologin, tty1 started tester's X session with no
 # login (install.py waits for it before running this). Installed systems
 # without autologin run no X during the tests.

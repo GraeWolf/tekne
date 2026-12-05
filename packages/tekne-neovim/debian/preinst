@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+# DEC-050: the four paths tekne-neovim shares with Debian's neovim and
+# neovim-runtime. Debian's copies go to /usr/share/tekne/diverted/, whether
+# those packages are installed before tekne-neovim (an upgrade from 0.3) or
+# after it, so they never replace Tekne's.
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+	mkdir -p /usr/share/tekne/diverted
+	for f in /usr/bin/nvim /usr/share/man/man1/nvim.1.gz \
+		/usr/share/applications/nvim.desktop /usr/share/icons/hicolor/128x128/apps/nvim.png; do
+		dpkg-divert --package tekne-neovim --add --rename \
+			--divert "/usr/share/tekne/diverted/${f##*/}" "${f}"
+	done
+fi
+
+#DEBHELPER#

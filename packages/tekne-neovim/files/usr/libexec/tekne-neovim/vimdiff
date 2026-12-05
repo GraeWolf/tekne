@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/lib/tekne-neovim/bin/nvim -d "$@"

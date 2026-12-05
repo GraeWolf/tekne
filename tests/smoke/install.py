@@ -46,6 +46,8 @@ from qemu_serial import (OUT, SERIAL_ENTRY_HOTKEY, SERIAL_ENTRY_TITLE, Serial,
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHECKS = os.path.join(HERE, "installed-checks.sh")
+# DEC-050: the neovim version tekne-neovim packages.
+NEOVIM_PIN = os.path.join(HERE, "..", "..", "packages", "tekne-neovim", "vendor", "neovim.pin")
 WORK = os.path.join(OUT, "install-test")
 
 MEMORY_MIB = 2048          # the swapfile is sized to RAM: 2 GiB
@@ -71,6 +73,11 @@ ANSWERS = {
 }
 
 BEGIN, END = "__TEKNE" + "_BEGIN__", "__TEKNE" + "_END__"
+
+
+def neovim_version():
+    with open(NEOVIM_PIN) as f:
+        return next(line.strip().split("=", 1)[1] for line in f if line.startswith("VERSION="))
 
 
 def expected(mode, luks, autologin=False, nomodeset=False):
@@ -110,6 +117,8 @@ def expected(mode, luks, autologin=False, nomodeset=False):
         "KERNLOG_MODE": "root:adm:640", "KERNLOG_SOCKET": "absent",
         "KERNLOG_DIVERTED": "tekne-config,tekne-config", "KERNLOG_ROTATE": "ok",
         "KERNLOG_HIBERNATE": "kept", "ANACRON": "enabled",
+        "NVIM_VERSION": f"NVIM v{neovim_version()}", "NVIM_DIVERTED": "tekne-neovim",
+        "NVIM_DEBIAN": "none", "NVIM_RUNTIME": "ok", "NVIM_MAN": "tekne", "NVIM_ALTERNATIVES": "ok",
     }
 
 

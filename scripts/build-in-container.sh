@@ -109,7 +109,7 @@ cat /out/build-info.txt
 echo "==> Building the test repository" | tee -a /out/build.log
 TR="$(mktemp -d)"
 mkdir -p "${TR}/debs" "${TR}/decoy/DEBIAN" /out/test-repo
-cp /out/packages/tekne-{apt-sources,branding,config,desktop,nvidia-repo,nvidia}_*.deb "${TR}/debs/"
+cp /out/packages/tekne-{apt-sources,branding,config,desktop,neovim,nvidia-repo,nvidia}_*.deb "${TR}/debs/"
 printf '%s\n' "Package: base-files" "Version: 99:0" "Architecture: all" \
 	"Maintainer: Tekne project <noreply@tekne.invalid>" \
 	"Description: decoy for tests/smoke/repo.py; must never be installed" > "${TR}/decoy/DEBIAN/control"

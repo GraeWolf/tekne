@@ -25,23 +25,31 @@ for dir in "${SRC}"/*/; do
 	if [ "${name}" = tekne-branding ]; then
 		cp -a "${SRC}/../branding" "${TMP}/${name}/branding"
 	fi
-	# tekne-config ships Nerd Fonts' symbols fonts (DEC-043): a pinned upstream
-	# release, refused unless its checksum matches vendor/nerd-fonts.pin.
-	if [ -f "${dir}/vendor/nerd-fonts.pin" ]; then
-		url="$(sed -n 's/^URL=//p' "${dir}/vendor/nerd-fonts.pin")"
-		sha="$(sed -n 's/^SHA256=//p' "${dir}/vendor/nerd-fonts.pin")"
-		curl -fsSL --retry 3 -o "${TMP}/nerd-fonts.tar.xz" "${url}"
-		echo "${sha}  ${TMP}/nerd-fonts.tar.xz" | sha256sum -c --quiet \
-			|| { echo "error: ${url} doesn't match vendor/nerd-fonts.pin" >&2; exit 1; }
-		mkdir -p "${TMP}/${name}/vendor/nerd-fonts"
-		tar -xJf "${TMP}/nerd-fonts.tar.xz" -C "${TMP}/${name}/vendor/nerd-fonts"
-		rm "${TMP}/nerd-fonts.tar.xz"
-	fi
+	# Pinned upstream releases: Nerd Fonts' symbols fonts in tekne-config
+	# (DEC-043) and neovim in tekne-neovim (DEC-050). Each vendor/NAME.pin names
+	# a tarball (URL) and its SHA256; it's refused unless the checksum matches,
+	# then unpacked into vendor/NAME/, less STRIP leading directories.
+	for pin in "${dir}"/vendor/*.pin; do
+		[ -f "${pin}" ] || continue
+		vendor="$(basename "${pin}" .pin)"
+		url="$(sed -n 's/^URL=//p' "${pin}")"
+		sha="$(sed -n 's/^SHA256=//p' "${pin}")"
+		strip="$(sed -n 's/^STRIP=//p' "${pin}")"
+		[ -n "${url}" ] && [ -n "${sha}" ] || { echo "error: ${pin} needs URL and SHA256" >&2; exit 1; }
+		curl -fsSL --retry 3 -o "${TMP}/${vendor}.download" "${url}"
+		echo "${sha}  ${TMP}/${vendor}.download" | sha256sum -c --quiet \
+			|| { echo "error: ${url} doesn't match vendor/${vendor}.pin" >&2; exit 1; }
+		mkdir -p "${TMP}/${name}/vendor/${vendor}"
+		tar -xf "${TMP}/${vendor}.download" -C "${TMP}/${name}/vendor/${vendor}" \
+			--no-same-owner --strip-components="${strip:-0}"
+		rm "${TMP}/${vendor}.download"
+	done
 	sed -i "1s/^\(${name}\) ([^)]*)/\1 (${VERSION})/" "${TMP}/${name}/debian/changelog"
 	grep -q "^${name} (${VERSION})" "${TMP}/${name}/debian/changelog" \
 		|| { echo "error: couldn't set ${name}'s version" >&2; exit 1; }
 	# --no-check-builddeps: the check always demands build-essential (a C
-	# toolchain), which these architecture-independent packages never use.
+	# toolchain), which no Tekne package uses: they're architecture-independent,
+	# apart from tekne-neovim, which repackages upstream's binary (DEC-050).
 	# debhelper, their only real build dependency, is in the container.
 	(cd "${TMP}/${name}" && dpkg-buildpackage --build=binary --no-sign --no-check-builddeps)
 done

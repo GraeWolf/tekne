@@ -89,6 +89,7 @@ Restart the editor. Cursor, VS Code and VSCodium each have their own
 |---|---|
 | Web browser (Brave Origin) | `xdg-settings set default-web-browser firefox-esr.desktop`, which writes `~/.config/mimeapps.list`. Programs that call `x-www-browser` use `sudo update-alternatives --config x-www-browser`. |
 | Other file types (PDF, images, text, folders) | Tekne's choices are in `/etc/xdg/mimeapps.list`; entries in `~/.config/mimeapps.list` take precedence. |
+| Text editor (`editor`, `vi`) | `sudo update-alternatives --config editor` (nano by default) or `--config vi`; `$EDITOR` and `$VISUAL` override it for programs that read them. neovim is `tekne-neovim`, upstream's release (DEC-050), and reads `~/.config/nvim/` as usual. |
 | Terminal (`x-terminal-emulator`) | `sudo update-alternatives --config x-terminal-emulator`. `Mod+Return` runs `tekne-terminal`; change that in your autostart copy. |
 | Email (Melia, not installed) | `sudo tekne-get-melia` downloads it and installs it only if its signature and checksum verify (DEC-029). |
 
@@ -247,6 +248,11 @@ including Tekne's own `tekne-*` packages, which come from Tekne's APT
 repository (DEC-040). A system installed from 0.1 needs one extra step first,
 and release candidates are a one-line change: see "Update an installed Tekne"
 in the [README](../README.md).
+
+From 0.4, neovim comes from `tekne-neovim` (DEC-050). An upgrade from 0.3
+leaves Excalibur's `neovim` 0.10 installed but unused: `nvim`, `vi` and the
+other alternatives already run Tekne's. Remove it with
+`sudo apt remove neovim neovim-runtime`, then `sudo apt autoremove`.
 
 If you edit `/etc/apt/sources.list.d/tekne.sources` (for example to follow
 release candidates), dpkg asks whether to keep your version when a

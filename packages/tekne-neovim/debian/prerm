@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = remove ] || [ "$1" = deconfigure ]; then
+	update-alternatives --remove editor /usr/lib/tekne-neovim/bin/nvim
+	update-alternatives --remove vi /usr/lib/tekne-neovim/bin/nvim
+	update-alternatives --remove vim /usr/lib/tekne-neovim/bin/nvim
+	update-alternatives --remove ex /usr/libexec/tekne-neovim/ex
+	update-alternatives --remove view /usr/libexec/tekne-neovim/view
+	update-alternatives --remove vimdiff /usr/libexec/tekne-neovim/vimdiff
+fi
+
+#DEBHELPER#
