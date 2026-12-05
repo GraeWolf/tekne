@@ -860,8 +860,8 @@ rsyslog keeps the kernel's log on installed systems (DEC-049).
   `syslog` files stayed as they were.
 
 **Phase 23: a newer neovim.** Not started.
-- A new DEC: how a newer neovim is provided (§9.5), pinned by checksum like every
-  external input.
+- A new DEC (DEC-050): how a newer neovim is provided (§9.5), pinned by checksum like
+  every external input.
 - ✅ An installed system's `nvim --version` reports the new version, and
   `upgrade.py` moves an installed 0.3 to it.
 - ✅ (maintainer) neovim on the laptop is the new version, with its configuration
