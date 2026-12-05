@@ -833,7 +833,7 @@ to the other slot ended them.
   after boot, with the usual programs open, the laptop hibernated, resumed into the
   same boot with the session intact, and then suspended and woke from a key press.
 
-**Phase 22: a kernel log.** In progress. Maintainer's answers (2026-11-27, §10.9):
+**Phase 22: a kernel log.** ✔ Complete (2026-12-05). Maintainer's answers (2026-11-27, §10.9):
 rsyslog keeps the kernel's log on installed systems (DEC-049).
 - A new DEC (DEC-049): whether Tekne keeps a kernel log on disk, and with what. If it
   does, it's in a `tekne-*` package, rotated, and needs no systemd.
@@ -853,7 +853,11 @@ rsyslog keeps the kernel's log on installed systems (DEC-049).
   again with `anacron` (L1) on 2026-12-05 (run 47518148135 at `0bb9b47`), the live
   session running neither rsyslog nor anacron.
 - ✅ (maintainer) The laptop's hand-installed `rsyslog` is replaced by, or matches,
-  what Tekne ships.
+  what Tekne ships. Passed 2026-12-05 with `tekne-config` 0.4~rc1~dev151: both of
+  rsyslog's files diverted to Tekne's, no `/dev/log`, kern.log still `root:adm`
+  0640, and lines written to `/dev/kmsg` reached it before and after its rotation.
+  anacron's first run (12:53, on AC) rotated kern.log by Tekne's rule, and the old
+  `syslog` files stayed as they were.
 
 **Phase 23: a newer neovim.** Not started.
 - A new DEC: how a newer neovim is provided (§9.5), pinned by checksum like every
