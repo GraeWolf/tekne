@@ -849,7 +849,9 @@ rsyslog keeps the kernel's log on installed systems (DEC-049).
   46153994234 at `3d329eb`): all four install cases, the upgrade from 0.3 and
   `nvidia.py` passed the kernel-log checks, hibernation included, and
   `live-boot.py` found no rsyslog or kern.log in the live session. The run before
-  (46150651630) found kern.log created `root:root` 0644, fixed in `3d329eb`.
+  (46150651630) found kern.log created `root:root` 0644, fixed in `3d329eb`. Passed
+  again with `anacron` (L1) on 2026-12-05 (run 47518148135 at `0bb9b47`), the live
+  session running neither rsyslog nor anacron.
 - ✅ (maintainer) The laptop's hand-installed `rsyslog` is replaced by, or matches,
   what Tekne ships.
 
