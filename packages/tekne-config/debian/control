@@ -12,9 +12,11 @@ Depends: ${misc:Depends},
 # Firewall and keyring PAM profile (DEC-023, DEC-030)
  nftables,
 # The kernel log on disk (DEC-049): rsyslog, rotated by logrotate from cron.
+# anacron runs cron's daily and weekly jobs that a sleeping laptop missed.
  rsyslog,
  logrotate,
  cron,
+ anacron,
  libpam-gnome-keyring,
  libpam-runtime,
 # Commands the helper scripts in /usr/bin call. The programs the herbstluftwm

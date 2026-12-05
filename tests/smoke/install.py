@@ -109,7 +109,7 @@ def expected(mode, luks, autologin=False, nomodeset=False):
         "KERNLOG_RUNNING": "yes", "KERNLOG_BOOT": "present", "KERNLOG_WRITE": "written",
         "KERNLOG_MODE": "root:adm:640", "KERNLOG_SOCKET": "absent",
         "KERNLOG_DIVERTED": "tekne-config,tekne-config", "KERNLOG_ROTATE": "ok",
-        "KERNLOG_HIBERNATE": "kept",
+        "KERNLOG_HIBERNATE": "kept", "ANACRON": "enabled",
     }
 
 

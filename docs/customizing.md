@@ -149,6 +149,9 @@ successfully; GRUB lists both under "Advanced options".
 Installed systems keep the kernel's log, what `dmesg` shows, in
 `/var/log/kern.log` (DEC-049). It's rotated weekly, or sooner once it's over
 50 MB, and old logs are kept for eight weeks (`kern.log.1`, then compressed).
+The rotation is one of cron's daily jobs, which `anacron` runs at boot or within
+an hour once they're due, on AC power. To let it run on battery too, set
+`ANACRON_RUN_ON_BATTERY_POWER=yes` in `/etc/default/anacron`.
 It's readable by root and the `adm` group:
 
 ```sh

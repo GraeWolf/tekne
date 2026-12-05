@@ -1,0 +1,34 @@
+#!/bin/sh
+# Live session only: turn off services installed systems need but the live
+# session doesn't. rsyslog keeps the kernel log on disk (DEC-049), which in
+# the live session would only fill RAM, and anacron catches up cron's daily
+# and weekly jobs (DEC-049), which a live session started minutes ago would
+# run all at once. live-config runs in rcS, before either would start in
+# runlevel 2. The installer copies the pristine squashfs, where both are
+# still on, and tekne-install removes this file from installed systems.
+
+. /lib/live/config.sh
+
+Init ()
+{
+	if component_was_executed "tekne-live-services"
+	then
+		exit 0
+	fi
+	echo -n " tekne-live-services"
+}
+
+Config ()
+{
+	for _SERVICE in rsyslog anacron
+	do
+		if [ -x "/etc/init.d/${_SERVICE}" ]
+		then
+			update-rc.d "${_SERVICE}" disable >/dev/null 2>&1 || true
+		fi
+	done
+	touch /var/lib/live/config/tekne-live-services
+}
+
+Init
+Config

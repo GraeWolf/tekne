@@ -839,9 +839,11 @@ rsyslog keeps the kernel's log on installed systems (DEC-049).
   does, it's in a `tekne-*` package, rotated, and needs no systemd.
 - `tekne-config` depends on `rsyslog` and replaces its configuration and rotation
   through diversions: the kernel's log buffer only, in `/var/log/kern.log`
-  (`root:adm` 0640), weekly or past 50 MB, keeping eight. The live-only
-  `0163-tekne-no-kernel-log` keeps it off in the live session. DEC-049,
-  docs/desktop-stack.md, docs/customizing.md, docs/installer.md and docs/testing.md.
+  (`root:adm` 0640), weekly or past 50 MB, keeping eight. It also depends on
+  `anacron`, so the rotation runs on a laptop that sleeps through cron's 06:25
+  (L1). The live-only `0163-tekne-live-services` keeps both off in the live session.
+  DEC-049, docs/desktop-stack.md, docs/customizing.md, docs/installer.md and
+  docs/testing.md.
 - ✅ If Tekne ships one, `install.py` checks that installed systems write the kernel
   log to disk; the live session stays as it is. Passed 2026-11-28 (CI run
   46153994234 at `3d329eb`): all four install cases, the upgrade from 0.3 and
@@ -937,6 +939,11 @@ recommendation the same day.
   session keeps none. Recommended.
 - **K8, hard hangs:** no pstore in 0.4; DEC-049 records that a log on disk can miss
   a hang's last seconds. Recommended.
+- **L1, anacron (2026-12-05):** before the laptop check, the agent found that the
+  laptop's `cron.daily` hadn't run for eight days: it's asleep or off at 06:25, and
+  cron doesn't catch up. `tekne-config` depends on `anacron` too, which runs missed
+  daily and weekly jobs at boot and hourly, on AC (Debian's default), and the live
+  session keeps it off. Recommended, and accepted the same day.
 
 ## 11. Notes for coding-agent sessions
 The full working rules are in [AGENTS.md](AGENTS.md). In short:

@@ -95,6 +95,8 @@ CHECK_CMD = (
     # DEC-049: installed systems keep the kernel log; the live session doesn't.
     'if pgrep -x rsyslogd >/dev/null; then echo KERNLOG=running; '
     'elif [ -e /var/log/kern.log ]; then echo KERNLOG=file; else echo KERNLOG=off; fi; '
+    # DEC-049: nor does it catch up cron's jobs with anacron at boot.
+    'ls /etc/rc2.d/S*anacron >/dev/null 2>&1 && echo ANACRON=enabled || echo ANACRON=off; '
     'echo __TEKNE""_END__\n'
 )
 
@@ -251,7 +253,7 @@ def run(mode, iso, safe=False):
         print(f"[{mode}] second monitor: {results.get('BARS_TWO')} bars, its modules "
               f"{results.get('BAR_SECOND')!r}; removed: {results.get('BARS_ONE')} bar(s)")
     print(f"[{mode}] listening beyond loopback: {', '.join(listening) or 'none'}")
-    print(f"[{mode}] kernel log: {results.get('KERNLOG')}")
+    print(f"[{mode}] kernel log: {results.get('KERNLOG')}, anacron: {results.get('ANACRON')}")
     ok = (results.get("PID1") == "init" and results.get("RUN_SYSTEMD") == "absent" and not down
           and results.get("FIREWALL") == "loaded" and not listening
           and results.get("OS_ID") == "tekne" and results.get("SEAT") == "logind"
@@ -261,7 +263,7 @@ def run(mode, iso, safe=False):
           and results.get("BARS") == results.get("MONITORS") == "1"
           and results.get("BAR_MODULES") == BAR_MODULES and results.get("BAR_ERRORS") == "0"
           and results.get("BAR_WATCH") == "up" and monitors_ok
-          and results.get("KERNLOG") == "off")
+          and results.get("KERNLOG") == "off" and results.get("ANACRON") == "off")
     print(f"{'PASS' if ok else 'FAIL'} [{mode}] (serial log: {log_path})")
     return ok
 
