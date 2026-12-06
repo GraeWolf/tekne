@@ -867,7 +867,7 @@ rsyslog keeps the kernel's log on installed systems (DEC-049).
   anacron's first run (12:53, on AC) rotated kern.log by Tekne's rule, and the old
   `syslog` files stayed as they were.
 
-**Phase 23: a newer neovim.** In progress. Maintainer's answers (2026-12-05, §10.10):
+**Phase 23: a newer neovim.** ✔ Complete (2026-12-06). Maintainer's answers (2026-12-05, §10.10):
 upstream's release tarball, packaged as `tekne-neovim` (DEC-050).
 - A new DEC (DEC-050): how a newer neovim is provided (§9.5), pinned by checksum like
   every external input.
@@ -891,7 +891,13 @@ upstream's release tarball, packaged as `tekne-neovim` (DEC-050).
 - ✅ (maintainer) neovim on the laptop is the new version, with its configuration
   working: a file edited, tree-sitter highlighting in Lua and Markdown,
   `:checkhealth` without errors, and `"+y` reaching the X clipboard, plus a
-  configuration of the maintainer's own if one is set up (N11).
+  configuration of the maintainer's own if one is set up (N11). Passed 2026-12-06
+  with `tekne-neovim` and `tekne-desktop` 0.4~rc1~dev155: `apt install` added the one
+  and upgraded the other from 0.3 alongside Debian's neovim, which the maintainer
+  then removed with `neovim-runtime`. `nvim --version` reports v0.12.7, `/usr/bin/nvim`
+  is diverted by `tekne-neovim`, `vi`, `vim`, `view`, `ex` and `vimdiff` resolve to
+  it, `editor` stays nano, and the maintainer found the defaults working. No
+  configuration of their own is set up yet; one is theirs to write, not a criterion.
 
 **Phase 24: HDMI through the GPU MUX.** Not started. Planned on 2026-11-26, and the
 maintainer accepted every recommendation (§10.8, M1–M6); it comes after Phases 21–23
