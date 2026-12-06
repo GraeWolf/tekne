@@ -884,6 +884,10 @@ upstream's release tarball, packaged as `tekne-neovim` (DEC-050).
   diversion, the parsers, the Python provider, `:help`, the man page and the
   alternatives, and that Debian's `neovim` isn't installed; `upgrade.py` checks that
   `tekne-desktop` isn't held back and removes Debian's `neovim` before those checks.
+  Passed in CI on 2026-12-06 (run 47684371173 at `79f494a`): all four install cases,
+  the upgrade from 0.3 (`tekne-neovim` installed alongside 0.3's `tekne-desktop`
+  update, then Debian's `neovim` removed with nothing else) and `nvidia.py`. The ISO
+  is 1,983,078,400 bytes, about 150 KB smaller than Phase 22's with Debian's neovim.
 - ✅ (maintainer) neovim on the laptop is the new version, with its configuration
   working: a file edited, tree-sitter highlighting in Lua and Markdown,
   `:checkhealth` without errors, and `"+y` reaching the X clipboard, plus a
