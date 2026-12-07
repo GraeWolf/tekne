@@ -759,7 +759,8 @@ port, with a borrowed monitor.
   monitor): when a monitor was turned on, the panel's bar from login survived
   `tekne-bar`'s `pkill`, leaving two bars on the panel, the old one holding the
   tray. polybar's own `screenchange-reload = true` restarts it on the same RandR
-  change, so the two race. A second `tekne-bar` cleared it.
+  change, so the two race. A second `tekne-bar` cleared it. Phase 24 fixes it,
+  since its HDMI check hits it (§10.11, H2).
 
 **Phase 17 (desktop): NVIDIA outputs.** Dropped on 2026-11-06 with the desktop
 (§10.6, X1). The root-X test and the `modesetting` trial were done on 2026-10-22 and
@@ -899,9 +900,10 @@ upstream's release tarball, packaged as `tekne-neovim` (DEC-050).
   it, `editor` stays nano, and the maintainer found the defaults working. No
   configuration of their own is set up yet; one is theirs to write, not a criterion.
 
-**Phase 24: HDMI through the GPU MUX.** Not started. Planned on 2026-11-26, and the
-maintainer accepted every recommendation (§10.8, M1–M6); it comes after Phases 21–23
-(M4).
+**Phase 24: HDMI through the GPU MUX.** In progress (started 2026-12-06). Planned on
+2026-11-26, and the maintainer accepted every recommendation (§10.8, M1–M6); it
+comes after Phases 21–23 (M4). Maintainer's answers for its first trial
+(2026-12-06): §10.11, H1–H4.
 An opt-in mode in which the NVIDIA GPU drives the panel and the HDMI port
 (DEC-048). The trial by hand (DEC-041's History, 2026-11-26) leaves one open question,
 which comes first:
@@ -1163,6 +1165,49 @@ every recommendation the same day.
   check is neovim's defaults (a file edited, tree-sitter highlighting in Lua and
   Markdown, `:checkhealth` without errors, `"+y` reaching the X clipboard), plus a
   configuration of the maintainer's own if one is set up. Recommended.
+
+### 10.11 Maintainer's answers for Phase 24 (2026-12-06)
+The agent's questions, each with its recommendation, after checking the laptop
+(hybrid mode, the idle GPU `suspended` on AC, no trial files or local diversions
+left; kernel 7.3.4 installed but not yet booted) and X's log: in hybrid mode X loads
+NVIDIA's DDX, which fails and is unloaded, so nothing holds `nvidia-drm` open and
+the GPU powers off. The proposed answer to Phase 24's open question: in the NVIDIA
+mode only, X gets an extra configuration file (`-config`) holding one `Device` with
+`Driver "modesetting"` and no `BusID`. A `Device` that names its driver stops X's
+driver autoconfiguration, which is how NVIDIA's DDX got in (the `OutputClass`
+snippets and the PCI vendor match), and without a `BusID` it takes the boot GPU.
+X still reads `xorg.conf.d`, so nothing is diverted, and hybrid mode never sees the
+file. `AutoAddGPU` only concerns secondary GPUs, and a `Device`, `ServerLayout` or
+`PrimaryGPU` snippet kept in `xorg.conf.d` would change hybrid mode too. The
+maintainer accepted every recommendation the same day.
+- **H1, the trial:** by hand, from scripts in the maintainer's `~/mux-trial`, through
+  a `~/.xserverrc` that passes the file only when the NVIDIA GPU is the boot GPU with
+  NVIDIA's driver bound. (1) Reboot into 7.3.4 and check Phase 20's baseline. (2) The
+  trial's files in hybrid mode: nothing changes. (3) The NVIDIA mode, with an HDMI
+  monitor: `modesetting` on the NVIDIA GPU without NVIDIA's DDX, HDMI blank right of
+  the panel and shown with the transform, offload, suspend and hibernate. (4) Back to
+  hybrid with the files kept: the idle GPU `suspended`, offload working. (5) A
+  rollback, also runnable from tty2 if X fails, that removes every trial file and
+  switches the MUX back. Recommended.
+- **H2, Phase 16's bar race:** fixed in Phase 24, whose HDMI check hits it:
+  `tekne-bar` kills with `SIGKILL` the bars that outlive its `SIGTERM` and two-second
+  wait, and logs it in `bar.log`. Phase 16's USB-C check still waits. Recommended.
+  (Alternative: `screenchange-reload` off, with `tekne-bar-watch` also following
+  monitor geometry.)
+- **H3, the upstream report:** NVIDIA's `open-gpu-kernel-modules`. X's `modesetting`
+  asks the kernel to scan out from an offset into one framebuffer, the standard KMS
+  call, and the kernel reports success while the output stays blank; an output with
+  its own buffer, or at the buffer's corner, shows its picture. Confirmed first in
+  step 3 by a test without X, run as root from tty2, which sets a mode on HDMI from
+  an offset with the kernel's DRM debug log on, and the same on the AMD panel in
+  hybrid mode as a control. If HDMI shows the picture without X, the report goes to
+  XLibre instead. Recommended.
+- **H4, the package:** `tekne-nvidia` diverts xinit's `/etc/X11/xinit/xserverrc` and
+  ships one that adds `-config tekne-nvidia-mode.conf` when the NVIDIA GPU is the
+  boot GPU, with `/etc/X11/tekne-nvidia-mode.conf`. Every `startx` gets it, and a
+  user's own `~/.xserverrc` still overrides it; without NVIDIA's GPU it starts X as
+  the original does. Recommended. (Alternative: a hook in `tekne-config`'s
+  `tekne-startx.sh`, covering only tty1's automatic start.)
 
 ### 10.12 Maintainer's answers for Phase 25 (2026-12-12)
 The agent's questions, each with its recommendation, after a root check of the
