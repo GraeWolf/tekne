@@ -971,7 +971,10 @@ after a VT switch (DEC-044).
 - ✅ `install.py`: a uinput device with keys, pointer axes and the keyboard's input
   IDs is tagged as a keyboard only, and one with another product ID keeps its mouse
   tag. The other install cases, the upgrade from 0.3, `nvidia.py` and
-  `live-boot.py` still pass.
+  `live-boot.py` still pass. Passed 2026-12-12 (CI run 49013062890 at `61c8303`,
+  in every install case, the upgrade and `nvidia.py`). Its first attempt failed in
+  `live-boot.py` (UEFI): the check that lists the desktop's processes ran while
+  `tekne-bar-watch` was restarting polybar, a race in the test, and the rerun passed.
 - ✅ (maintainer) The laptop runs the new `tekne-config`: the keyboard is tagged as a
   keyboard only, X's log has no virtual subdevice for it, and it keeps typing in X
   after `Ctrl+Alt+F2` and back, Fn keys included.
