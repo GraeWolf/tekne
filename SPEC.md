@@ -924,7 +924,24 @@ which comes first:
 - ✅ (maintainer) Back in hybrid mode: everything as in Phase 20, so the idle GPU
   is `suspended` on battery and on AC, and offload works.
 
-**Phase 25: a kernel log that survives a power-off.** Reserved (2026-12-12).
+**Phase 25: a kernel log that survives a power-off.** Started 2026-12-12. Maintainer's
+answers (2026-12-12, §10.12): rsyslog syncs kern.log to disk after each batch
+(DEC-049).
+Found in passing in Phase 24: a search of the laptop's kern.log for the boots'
+first lines found none, though rsyslog had written each boot's whole backlog. The
+boot of 2026-12-05 ended without a shutdown after its last line of 2026-12-08
+23:49, and the lines still in the page cache then were lost, leaving 125 NUL bytes
+in kern.log. From those on, GNU `grep` treats the file as binary and prints no
+matching line, only "binary file matches" on stderr.
+- `tekne-config`'s rsyslog configuration writes kern.log with `sync="on"`, so each
+  batch of lines is on the disk before the next. DEC-049, docs/desktop-stack.md,
+  and `grep -a` in docs/customizing.md and docs/testing.md.
+- ✅ `install.py` (bios-plain): a line written to `/dev/kmsg` is in kern.log after
+  the VM is killed a second later and booted again, and kern.log holds no NUL
+  bytes. The other install cases, the upgrade from 0.3, `nvidia.py` and
+  `live-boot.py` still pass.
+- ✅ (maintainer) The laptop runs the new `tekne-config`: rsyslog's running
+  configuration has the sync, and a line written to `/dev/kmsg` reaches kern.log.
 
 **Phase 19: docs and the 0.4 release.** Not started.
 - README, docs/customizing.md, docs/testing.md and the CHANGELOG.
@@ -1024,6 +1041,24 @@ every recommendation the same day.
   check is neovim's defaults (a file edited, tree-sitter highlighting in Lua and
   Markdown, `:checkhealth` without errors, `"+y` reaching the X clipboard), plus a
   configuration of the maintainer's own if one is set up. Recommended.
+
+### 10.12 Maintainer's answers for Phase 25 (2026-12-12)
+The agent's questions, each with its recommendation, after a root check of the
+laptop's kern.log (§10.7, Phase 25). §10.11 is Phase 24's. The maintainer accepted
+every recommendation the same day.
+- **J1, the reader:** rsyslog's `imklog` stays. It reads every line `/proc/kmsg`
+  holds when it starts, which is the whole boot (1,238 and 1,246 lines at the two
+  boots of 2026-12-12), and nothing else on the laptop reads `/proc/kmsg`.
+  Recommended. (Alternative: `imkmsg`, which reads `/dev/kmsg` and wouldn't help.)
+- **J2, sync:** `sync="on"` on kern.log's action, so rsyslog syncs the file and its
+  directory after each batch. A week of the laptop's kernel log is about 1.4 MB,
+  so that's a few syncs a minute at most. `install.py` checks it with a power cut.
+  Recommended.
+- **J3, the phase:** a short Phase 25 of its own, apart from Phase 24's branch,
+  with CI on a `phase25` branch before `master`. Recommended.
+- **J4, reading it:** docs/customizing.md and docs/testing.md search kern.log with
+  `grep -a`, since logs written before Phase 25 may already hold NUL bytes.
+  Recommended.
 
 ## 11. Notes for coding-agent sessions
 The full working rules are in [AGENTS.md](AGENTS.md). In short:

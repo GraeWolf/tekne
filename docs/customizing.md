@@ -157,8 +157,16 @@ It's readable by root and the `adm` group:
 
 ```sh
 sudo less /var/log/kern.log
+sudo grep -a 'Linux version' /var/log/kern.log    # each boot's first line
+sudo zgrep -a 'Linux version' /var/log/kern.log*  # the older logs too
 sudo adduser "$USER" adm    # optional: read it without sudo after your next login
 ```
+
+rsyslog syncs each batch of lines to the disk, so a hang or a power cut keeps
+the lines before it. Still, search the log with `grep -a`: a power cut while a
+line was being written, or one before 0.4, which didn't sync, can leave NUL bytes
+in it. Plain `grep` then treats the file as binary and prints no matching lines
+after them, only "binary file matches".
 
 Only the kernel's log is kept; other programs' syslog messages aren't. To keep
 those too, load rsyslog's socket input in a file of your own, for example

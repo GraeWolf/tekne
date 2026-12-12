@@ -25,7 +25,11 @@ out/tekne-*-amd64.iso (SPEC.md §5.2, docs/installer.md §6). For each case:
      shell out must bring a password prompt, not another automatic login
      (autologin is for a boot's first login only), and tty2 must still offer
      a normal login.
-  5. Compare the results with what the answers file asked for. uefi-plain
+  5. bios-plain only: a power cut (DEC-049). Write a line to /dev/kmsg, wait
+     until it's in kern.log, then kill QEMU a second later, before the
+     kernel's writeback would have saved it. After the next boot the line
+     must be in kern.log, and kern.log must hold no NUL bytes.
+  6. Compare the results with what the answers file asked for. uefi-plain
      asks for NOMODESET=yes, as an install from the "safe graphics" or
      "console" live entry gets: the installed system must boot with it.
 
@@ -384,6 +388,53 @@ def broken_x(mode, disk, vars_path, workdir):
     return problems
 
 
+def power_cut(mode, luks, disk, vars_path, workdir):
+    """Step 5: kill the VM a second after a line reaches kern.log, then boot
+    again: rsyslog's sync (DEC-049) must have put the line on the disk, with
+    no NUL bytes left where unsaved lines were. Returns a list of problems."""
+    cmd = qemu_command(mode, vars_path, MEMORY_MIB) + [
+        "-boot", "c", "-drive", f"file={disk},if=virtio,format=qcow2"]
+    password = ANSWERS["PASSWORD"]
+    line = f"tekne-kernlog-power-cut-{secrets.token_hex(8)}"
+    with open(os.path.join(workdir, "serial-power-cut.log"), "w") as log:
+        proc = start(cmd)
+        con = Serial(proc, log)
+        try:
+            serial_login(con, luks)
+            written = shell_flag(
+                con, f"echo {password} | sudo -S -p '' sh -c 'echo {line} > /dev/kmsg; "
+                     f"for i in $(seq 10); do grep -q {line} /var/log/kern.log && break; sleep 1; done; "
+                     f"grep -q {line} /var/log/kern.log'", "KERNLOG_WRITTEN")
+            # The kernel writes dirty pages back after 5 to 30 seconds: a
+            # second is long enough for rsyslog's fsync, too short for that.
+            time.sleep(1)
+        finally:
+            proc.kill()
+            proc.wait()
+    if not written:
+        return ["power cut: the line never reached kern.log"]
+
+    with open(os.path.join(workdir, "serial-power-cut-boot.log"), "w") as log:
+        proc = start(cmd)
+        con = Serial(proc, log)
+        try:
+            serial_login(con, luks)
+            kept = shell_flag(con, f"echo {password} | sudo -S -p '' grep -q {line} /var/log/kern.log", "KERNLOG_KEPT")
+            clean = shell_flag(con, f"[ \"$(echo {password} | sudo -S -p '' grep -caP '\\x00' /var/log/kern.log)\" = 0 ]",
+                               "KERNLOG_NO_NUL")
+            con.send(f"echo {password} | sudo -S -p '' poweroff\n")
+            stop(proc, CMD_TIMEOUT)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+    problems = ([] if kept else ["power cut: the line written before it is missing from kern.log"]) + \
+               ([] if clean else ["power cut: kern.log holds NUL bytes"])
+    print(f"[{mode}-{'luks' if luks else 'plain'}] power cut: "
+          + ("kern.log kept the line written a second before it, with no NUL bytes" if not problems
+             else "; ".join(problems)))
+    return problems
+
+
 def new_case(workdir, mode, luks, autologin=False, nomodeset=False):
     """A fresh work directory with a blank disk, UEFI variables (UEFI only)
     and the answers file. Returns (disk, vars_path, answers_path). AUTOLOGIN
@@ -425,6 +476,8 @@ def run_case(mode, luks, iso, keep):
         checked = time.monotonic()
         # Firmware doesn't matter to the restart-loop guard, so one case is enough.
         broken = broken_x(mode, disk, vars_path, workdir) if name == "uefi-luks" else []
+        # The filesystem is ext4 in every case, so one is enough.
+        cut = power_cut(mode, luks, disk, vars_path, workdir) if name == "bios-plain" else []
     except (TimeoutError, RuntimeError) as err:
         print(f"FAIL [{name}]: {err}. Logs in {workdir}")
         return False
@@ -438,7 +491,7 @@ def run_case(mode, luks, iso, keep):
         problems.append(f"resume=UUID={results.get('CMDLINE_RESUME')} isn't the root filesystem ({results.get('ROOT_UUID')})")
     if "sudo" not in results.get("USER_GROUPS", "").split(","):
         problems.append(f"user isn't in the sudo group ({results.get('USER_GROUPS')})")
-    problems += broken
+    problems += broken + cut
 
     print(f"[{name}] installed in {installed - started:.0f}s; booted, checked, hibernated and resumed in {checked - installed:.0f}s"
           + (f"; broken X checked in {time.monotonic() - checked:.0f}s" if name == "uefi-luks" else ""))
