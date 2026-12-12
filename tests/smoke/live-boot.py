@@ -58,11 +58,15 @@ CHECK_CMD = (
     'echo "PID1=$(cat /proc/1/comm)"; '
     '[ -d /run/systemd/system ] && echo RUN_SYSTEMD=present || echo RUN_SYSTEMD=absent; '
     "dpkg-query -W -f='${Package}\\n' | grep systemd | sed 's/^/PKG=/'; "
-    # Poll until every desktop process is up, or DESKTOP_TIMEOUT seconds pass.
-    f'i=0; while [ $i -lt {DESKTOP_TIMEOUT} ]; do n=0; '
-    f'for p in {" ".join(DESKTOP_PROCESSES)}; do pgrep -x $p >/dev/null || n=1; done; '
+    # Poll until every desktop process is up, or DESKTOP_TIMEOUT seconds pass,
+    # and report the last pass: a second pgrep after the loop could catch
+    # tekne-bar-watch restarting polybar when the session's monitors settle.
+    # A process that stays down for the whole timeout is down in the last pass.
+    f'i=0; while [ $i -lt {DESKTOP_TIMEOUT} ]; do n=0; s=; '
+    f'for p in {" ".join(DESKTOP_PROCESSES)}; do '
+    'if pgrep -x $p >/dev/null; then s="$s PROC_$p=up"; else s="$s PROC_$p=down"; n=1; fi; done; '
     '[ $n = 0 ] && break; sleep 1; i=$((i+1)); done; '
-    f'for p in {" ".join(DESKTOP_PROCESSES)}; do pgrep -x $p >/dev/null && echo PROC_$p=up || echo PROC_$p=down; done; '
+    'printf "%s\\n" $s; '
     # DEC-023: Tekne's firewall is loaded, and nothing listens beyond loopback.
     # DEC-034: the live system identifies as Tekne.
     'echo "OS_ID=$(. /etc/os-release && echo $ID)"; '
