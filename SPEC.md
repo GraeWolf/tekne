@@ -903,7 +903,9 @@ upstream's release tarball, packaged as `tekne-neovim` (DEC-050).
 **Phase 24: HDMI through the GPU MUX.** In progress (started 2026-12-06). Planned on
 2026-11-26, and the maintainer accepted every recommendation (§10.8, M1–M6); it
 comes after Phases 21–23 (M4). Maintainer's answers for its first trial
-(2026-12-06): §10.11, H1–H4.
+(2026-12-06): §10.11, H1–H4. The trial's first step failed on 2026-12-12: on the
+7.3 kernels the idle GPU never powers off, an NVIDIA bug fixed in a driver not yet
+in its Debian repository (DEC-041). The trial goes on on 7.2.11 (§10.11, G1–G3).
 An opt-in mode in which the NVIDIA GPU drives the panel and the HDMI port
 (DEC-048). The trial by hand (DEC-041's History, 2026-11-26) leaves one open question,
 which comes first:
@@ -1067,7 +1069,10 @@ Found in Phase 24's trial (kernel 7.2.11), and so in 0.3's hybrid mode too:
   Three suspends with HDMI plugged in slept until a key, the power button and the
   lid woke them; GPIO 16 woke none of them.
 
-**Phase 19: docs and the 0.4 release.** Not started.
+**Phase 19: docs and the 0.4 release.** Not started. Waits for an NVIDIA driver
+that powers the idle GPU off on the 7.3 kernels (620.85.02 or later in NVIDIA's
+Debian repository), installed on the laptop with Phase 20's check passing again on
+7.3 (DEC-041, §10.11, G2).
 - README, docs/customizing.md, docs/testing.md and the CHANGELOG.
 - ✅ `v0.4` is released through CI (DEC-039) and published, after release candidates
   checked on the laptop.
@@ -1208,6 +1213,33 @@ maintainer accepted every recommendation the same day.
   user's own `~/.xserverrc` still overrides it; without NVIDIA's GPU it starts X as
   the original does. Recommended. (Alternative: a hook in `tekne-config`'s
   `tekne-startx.sh`, covering only tty1's automatic start.)
+
+The trial's step 1 failed on 2026-12-12. On kernel 7.3.4, which the build and
+installed systems get from excalibur-backports, the idle GPU stayed `active` on AC
+and the driver reported "Runtime D3 status: Not supported"; on 7.2.11 the same day
+it was `suspended`, and offload worked. The cause is NVIDIA's: since 7.3, kernel
+threads start with an empty root, so the driver's probe thread can't open the GPU's
+PCI `config` file in sysfs and silently turns runtime D3 off (NVIDIA's
+`open-gpu-kernel-modules` #1507, its bug 7039712; #1535, the laptop's case, was
+closed as its duplicate). 620.85.02 (2026-12-02) and later no longer open the
+file; NVIDIA's Debian 13 repository stops at 620.70.10. The kernel log of both
+boots is otherwise the same, and both modules import the same kernel functions
+apart from one renamed allocator. The agent's questions, each with its
+recommendation; the maintainer accepted every recommendation the same day.
+- **G1, the laptop until the fix:** 7.2.11 becomes GRUB's default boot entry
+  (`GRUB_DEFAULT` in `/etc/default/grub`, then `update-grub`), undone once a fixed
+  driver is installed. Recommended. (Alternatives: choosing 7.2.11 by hand at each
+  boot; #1507's workaround of probing the GPU again after the module loads, which
+  needs a lock against parallel runs.)
+- **G2, Tekne:** wait for NVIDIA's Debian repository to publish 620.85.02 or later,
+  then upgrade the laptop and check Phase 20 again on 7.3. Meanwhile DEC-041 lists
+  it as a known limitation, and 0.4 isn't released until then (Phase 19). A comment
+  of 2026-12-10 on #1535 reports the GPU never suspending on 7.3.7 and 7.3.8 even
+  with 620.85.02, so that check matters. Recommended. (Alternatives: a stopgap
+  probe hook in `tekne-nvidia`; holding the build at 7.2, which won't last once
+  backports drops it.)
+- **G3, Phase 24 meanwhile:** steps 2–5 of the trial run on 7.2.11. Phase 24's
+  hybrid-mode check runs on 7.3 as well, once the fixed driver is in. Recommended.
 
 ### 10.12 Maintainer's answers for Phase 25 (2026-12-12)
 The agent's questions, each with its recommendation, after a root check of the
