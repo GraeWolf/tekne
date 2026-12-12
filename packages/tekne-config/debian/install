@@ -13,6 +13,7 @@ files/etc/xdg/gtk-3.0/settings.ini etc/xdg/gtk-3.0/
 files/etc/xdg/gtk-4.0/settings.ini etc/xdg/gtk-4.0/
 files/usr/libexec/system-sleep/* usr/libexec/system-sleep/
 files/usr/lib/udev/rules.d/* usr/lib/udev/rules.d/
+files/usr/share/libinput/* usr/share/libinput/
 files/usr/libexec/tekne/* usr/libexec/tekne/
 vendor/nerd-fonts/SymbolsNerdFont-Regular.ttf usr/share/fonts/truetype/tekne-nerd-symbols/
 vendor/nerd-fonts/SymbolsNerdFontMono-Regular.ttf usr/share/fonts/truetype/tekne-nerd-symbols/

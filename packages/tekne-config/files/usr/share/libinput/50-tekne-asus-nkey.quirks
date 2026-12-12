@@ -1,0 +1,15 @@
+# Tekne hardware quirk (DEC-044), with 61-tekne-asus-nkey.rules: the ASUS N-KEY
+# keyboard (ITE 8910, USB 0b05:19b6) has one event node, which advertises
+# pointer axes and scroll wheels as well as its keys. libinput makes any
+# keyboard with a wheel a pointer too, even one udev tags as a keyboard only,
+# and X's libinput driver then splits it into a pointer and a keyboard
+# subdevice. XLibre's libseat backend never re-enables that subdevice after a
+# VT switch: the keyboard stops typing in X after Ctrl+Alt+F2 and back. With
+# its EV_REL axes hidden from libinput, it's a keyboard only. Its keys are
+# unaffected. libinput reads quirks when X starts.
+[Tekne: ASUS N-KEY keyboard]
+MatchBus=usb
+MatchVendor=0x0B05
+MatchProduct=0x19B6
+MatchUdevType=keyboard
+AttrEventCode=-EV_REL;

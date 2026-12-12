@@ -30,8 +30,9 @@ if [ "$1" = configure ]; then
 	fi
 	# DEC-044: an ASUS N-KEY keyboard that's already plugged in gets its udev
 	# rule now: a "change" re-tags its input device, then its event node (X
-	# re-adds it, and libinput reads both). Nothing matches in the image's
-	# build chroot.
+	# re-adds it, and libinput reads both). X's libinput reads the quirk that
+	# goes with it only when X starts, so the keyboard is whole after the next
+	# reboot or X session. Nothing matches in the image's build chroot.
 	for dev in /sys/class/input/event*; do
 		[ "$(cat "${dev}/device/id/bustype" 2>/dev/null)" = 0003 ] || continue
 		[ "$(cat "${dev}/device/id/vendor" 2>/dev/null)" = 0b05 ] || continue

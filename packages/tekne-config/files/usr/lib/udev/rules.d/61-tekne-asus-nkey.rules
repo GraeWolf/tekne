@@ -3,9 +3,10 @@
 # keys, so input_id tags it as a mouse too. X's libinput driver then splits it
 # into a pointer and a keyboard subdevice, and XLibre's libseat backend never
 # re-enables that subdevice after a VT switch: the keyboard stops typing in X
-# after Ctrl+Alt+F2 and back. As a keyboard only, it isn't split. Its pointer
-# half sends nothing. libinput reads the tags of the event node and of its
-# parent input device, so this applies to both (and to its mouseN node).
+# after Ctrl+Alt+F2 and back. Tagged as a keyboard only, and with its scroll
+# wheels hidden by 50-tekne-asus-nkey.quirks (libinput), it isn't split.
+# libinput reads the tags of the event node and of its parent input device,
+# so this applies to both (and to its mouseN node).
 # Matched by the input device's own IDs; runs after 60-input-id.rules, which
 # sets the tags.
 ACTION!="remove", SUBSYSTEM=="input", ENV{ID_INPUT_KEYBOARD}=="1", ENV{ID_INPUT_MOUSE}=="1", ATTRS{id/bustype}=="0003", ATTRS{id/vendor}=="0b05", ATTRS{id/product}=="19b6", ENV{ID_INPUT_MOUSE}="0"

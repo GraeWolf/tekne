@@ -951,7 +951,8 @@ matching line, only "binary file matches" on stderr.
   0640. Its NUL block of 2026-12-08 stays until the rotation moves it out.
 
 **Phase 26: the built-in keyboard after a VT switch.** In progress. Maintainer's
-answers (2026-12-12, §10.13): a udev rule for the laptop's keyboard (DEC-044).
+answers (2026-12-12, §10.13): a udev rule and a libinput quirk for the laptop's
+keyboard (DEC-044).
 Found in Phase 24's trial: after `Ctrl+Alt+F2` and `Ctrl+Alt+F1`, the laptop's
 built-in keyboard (ASUS N-KEY, USB `0b05:19b6`) stopped typing in X, in hybrid and
 in NVIDIA mode, while it still typed on the console and a USB keyboard kept
@@ -961,14 +962,21 @@ after a VT switch (DEC-044).
 - `tekne-config` ships `/usr/lib/udev/rules.d/61-tekne-asus-nkey.rules`, which sets
   `ID_INPUT_MOUSE=0` on that keyboard's input device and its nodes (libinput
   combines the tags of the event node and its parent), matched by its input IDs,
-  and its postinst applies it to a keyboard that's already plugged in. DEC-044,
+  and its postinst applies it to a keyboard that's already plugged in. It also
+  ships `/usr/share/libinput/50-tekne-asus-nkey.quirks`, which hides the node's
+  `EV_REL` axes from libinput, since libinput makes any keyboard with a scroll wheel
+  a pointer too (Z2). libinput reads it when X starts. DEC-044,
   docs/desktop-stack.md, docs/testing.md.
 - The XLibre bug is reported upstream (Y3), and Phase 19's CHANGELOG lists it as a
-  known limitation for other keyboards that udev tags as a mouse too (Y4).
+  known limitation for other keyboards that X's libinput driver splits (Y4).
 - ✅ (maintainer) A trial by hand on the laptop (Y1): a "change" on the keyboard's
   node brings back a keyboard that stopped typing; its pointer half sends no
   events; and with the rule in `/run/udev/rules.d`, X doesn't split it and it keeps
-  typing after `Ctrl+Alt+F2` and back.
+  typing after `Ctrl+Alt+F2` and back. On 2026-12-12, the packaged rule (both
+  versions, below) left it split: libinput still saw the wheels. With a trial
+  quirk in `/etc/libinput/local-overrides.quirks` (Z1) and a reboot, X added it as
+  one keyboard, logged no libseat error at the VT switch, and it kept typing. Still
+  to report: the pointer-event count.
 - ✅ `install.py`: a uinput device with keys, pointer axes and the keyboard's input
   IDs is tagged as a keyboard only, and one with another product ID keeps its mouse
   tag. The other install cases, the upgrade from 0.3, `nvidia.py` and
@@ -978,9 +986,13 @@ after a VT switch (DEC-044).
   laptop, the rule then tagged the node as a keyboard only, and libinput still
   split it: libinput also reads the parent input device's tags, which still said
   mouse. The rule now applies to the input device too, and the check reads both.
-- ✅ (maintainer) The laptop runs the new `tekne-config`: the keyboard is tagged as a
-  keyboard only, X's log has no virtual subdevice for it, and it keeps typing in X
-  after `Ctrl+Alt+F2` and back, Fn keys included.
+  CI run 49029590054 at `ffe919e` passed with that. The uinput devices now have
+  wheels too, and with X running (the autologin cases) the check reads X's log:
+  the keyboard with the N-KEY's IDs is added whole, and the other one is split.
+- ✅ (maintainer) The laptop runs the new `tekne-config`, without the trial quirk,
+  and has rebooted: the keyboard is tagged as a keyboard only, X's log has no
+  virtual subdevice for it, and it keeps typing in X after `Ctrl+Alt+F2` and back,
+  Fn keys included.
 
 **Phase 19: docs and the 0.4 release.** Not started.
 - README, docs/customizing.md, docs/testing.md and the CHANGELOG.
@@ -1115,6 +1127,16 @@ and X's logs of the two times the laptop's keyboard stopped typing (§10.7, Phas
 - **Y4, other keyboards:** the CHANGELOG's known limitations: a keyboard that udev
   tags as a mouse too stops typing in X after a VT switch until it's plugged in
   again. Recommended.
+
+Later the same day, the packaged rule tagged the keyboard as a keyboard only, but X
+still split it: libinput makes any keyboard with a scroll wheel a pointer too, and
+the N-KEY's node advertises wheels. Two more questions, both accepted:
+- **Z1, a second trial:** a libinput quirk that hides the node's `EV_REL` axes, in
+  `/etc/libinput/local-overrides.quirks`, then a reboot and the VT switch.
+  Recommended. It worked.
+- **Z2, the quirk in the package:** `tekne-config` ships it as
+  `/usr/share/libinput/50-tekne-asus-nkey.quirks`, with the udev rule, as part of
+  the same DEC-044 quirk. It takes effect when X starts. Recommended.
 
 ## 11. Notes for coding-agent sessions
 The full working rules are in [AGENTS.md](AGENTS.md). In short:

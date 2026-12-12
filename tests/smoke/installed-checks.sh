@@ -127,22 +127,41 @@ else
 	echo "ASUS_I8042_HOOK=missing"
 fi
 # DEC-044: tekne-config's udev rule tags the ASUS N-KEY keyboard (input IDs
-# 0003:0b05:19b6) as a keyboard only, so X doesn't split it. libinput reads the
-# tags of the event node and of its parent input device, so both count. Two
-# uinput devices with keys and pointer axes: one with those IDs loses the mouse
-# tag, one with another product ID keeps it, like any other machine's (DEC-047).
+# 0003:0b05:19b6) as a keyboard only, and its libinput quirk hides the node's
+# EV_REL axes, so X doesn't split it into a pointer and a keyboard subdevice.
+# libinput reads the tags of the event node and of its parent input device, so
+# both count, and makes any keyboard with a wheel a pointer too. Two uinput
+# devices with keys, pointer axes and wheels: one with those IDs loses the
+# mouse tag and, with X running, is added whole; one with another product ID
+# keeps the tag and is split, like any other machine's keyboard (DEC-047).
 modprobe uinput 2>/dev/null
 python3 -I - <<'EOF' 2>&1 || echo "ASUS_NKEY_TAGS=error"
 import fcntl, glob, os, struct, subprocess, time
 
-def tags(product, name):
+XLOG = "/home/tester/.local/state/xorg/Xorg.0.log"
+X_RUNNING = subprocess.run(["pgrep", "-u", "tester", "-x", "Xorg"],
+                           capture_output=True).returncode == 0
+
+def xlog_from(offset):
+    try:
+        with open(XLOG, "rb") as f:
+            f.seek(offset)
+            return f.read().decode(errors="replace")
+    except OSError:
+        return ""
+
+def check(product, name):
+    try:
+        start = os.path.getsize(XLOG)
+    except OSError:
+        start = 0
     fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
     try:
         fcntl.ioctl(fd, 0x40045564, 1)          # UI_SET_EVBIT EV_KEY
         for code in list(range(1, 128)) + [0x110, 0x111]:  # keys, BTN_LEFT/RIGHT
             fcntl.ioctl(fd, 0x40045565, code)   # UI_SET_KEYBIT
         fcntl.ioctl(fd, 0x40045564, 2)          # UI_SET_EVBIT EV_REL
-        for code in (0, 1):                     # REL_X, REL_Y
+        for code in (0, 1, 6, 8):               # REL_X, REL_Y, REL_HWHEEL, REL_WHEEL
             fcntl.ioctl(fd, 0x40045566, code)   # UI_SET_RELBIT
         setup = struct.pack("HHHH80sI", 3, 0x0b05, product, 1, name.encode(), 0)
         fcntl.ioctl(fd, 0x405c5503, setup)      # UI_DEV_SETUP
@@ -163,15 +182,38 @@ def tags(product, name):
                                     capture_output=True, text=True).stdout.split()
         kbd = "ID_INPUT_KEYBOARD=1" in props
         mouse = "ID_INPUT_MOUSE=1" in props
-        return "+".join(t for t, on in (("keyboard", kbd), ("mouse", mouse)) if on) or "none"
+        tags = "+".join(t for t, on in (("keyboard", kbd), ("mouse", mouse)) if on) or "none"
+        # X adds a keyboard device in both cases: the device itself, or the
+        # keyboard subdevice it splits off.
+        if not X_RUNNING:
+            x = "no-x"
+        else:
+            added = f'Adding extended input device "{name}" (type: KEYBOARD'
+            for _ in range(100):
+                if added in xlog_from(start):
+                    break
+                time.sleep(0.1)
+            time.sleep(0.5)
+            log = xlog_from(start)
+            if added not in log:
+                x = "not-added"
+            elif f"{name}: needs a virtual subdevice" in log:
+                x = "split"
+            else:
+                x = "keyboard"
+        return tags, x
     finally:
         try:
             fcntl.ioctl(fd, 0x5502)             # UI_DEV_DESTROY
         finally:
             os.close(fd)
 
-print(f"ASUS_NKEY_TAGS={tags(0x19b6, 'tekne-check N-KEY')}")
-print(f"OTHER_KBD_TAGS={tags(0x19b7, 'tekne-check other')}")
+tags, x = check(0x19b6, "tekne-check N-KEY")
+print(f"ASUS_NKEY_TAGS={tags}")
+print(f"ASUS_NKEY_X={x}")
+tags, x = check(0x19b7, "tekne-check other")
+print(f"OTHER_KBD_TAGS={tags}")
+print(f"OTHER_KBD_X={x}")
 EOF
 # DEC-049: rsyslog keeps the kernel's log (what dmesg shows) in kern.log,
 # from boot on, with lines written to /dev/kmsg (Tekne's sleep hooks), and
