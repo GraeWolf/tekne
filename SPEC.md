@@ -950,6 +950,8 @@ matching line, only "binary file matches" on stderr.
   line written to `/dev/kmsg` reached kern.log, and kern.log stayed `root:adm`
   0640. Its NUL block of 2026-12-08 stays until the rotation moves it out.
 
+**Phase 26: the built-in keyboard after a VT switch.** Reserved (2026-12-12).
+
 **Phase 19: docs and the 0.4 release.** Not started.
 - README, docs/customizing.md, docs/testing.md and the CHANGELOG.
 - ✅ `v0.4` is released through CI (DEC-039) and published, after release candidates
