@@ -924,7 +924,7 @@ which comes first:
 - ✅ (maintainer) Back in hybrid mode: everything as in Phase 20, so the idle GPU
   is `suspended` on battery and on AC, and offload works.
 
-**Phase 25: a kernel log that survives a power-off.** Started 2026-12-12. Maintainer's
+**Phase 25: a kernel log that survives a power-off.** ✔ Complete (2026-12-12). Maintainer's
 answers (2026-12-12, §10.12): rsyslog syncs kern.log to disk after each batch
 (DEC-049).
 Found in passing in Phase 24: a search of the laptop's kern.log for the boots'
@@ -945,6 +945,10 @@ matching line, only "binary file matches" on stderr.
   was lost and kern.log held NUL bytes, as on the laptop.
 - ✅ (maintainer) The laptop runs the new `tekne-config`: rsyslog's running
   configuration has the sync, and a line written to `/dev/kmsg` reaches kern.log.
+  Passed 2026-12-12 with CI's `tekne-config` 0.4~rc1~dev158: rsyslog restarted
+  on the upgrade with `sync="on"`, `rsyslogd -N1` accepted the configuration, a
+  line written to `/dev/kmsg` reached kern.log, and kern.log stayed `root:adm`
+  0640. Its NUL block of 2026-12-08 stays until the rotation moves it out.
 
 **Phase 19: docs and the 0.4 release.** Not started.
 - README, docs/customizing.md, docs/testing.md and the CHANGELOG.
