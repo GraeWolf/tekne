@@ -939,7 +939,10 @@ matching line, only "binary file matches" on stderr.
 - ✅ `install.py` (bios-plain): a line written to `/dev/kmsg` is in kern.log after
   the VM is killed a second later and booted again, and kern.log holds no NUL
   bytes. The other install cases, the upgrade from 0.3, `nvidia.py` and
-  `live-boot.py` still pass.
+  `live-boot.py` still pass. Passed 2026-12-12 (CI run 48988745423 at `52c8a4b`),
+  and again locally with that run's ISO. A control on the disk the local run kept,
+  with `sync="on"` taken out and rsyslog restarted, failed the same check: the line
+  was lost and kern.log held NUL bytes, as on the laptop.
 - ✅ (maintainer) The laptop runs the new `tekne-config`: rsyslog's running
   configuration has the sync, and a line written to `/dev/kmsg` reaches kern.log.
 

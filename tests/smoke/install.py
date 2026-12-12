@@ -427,12 +427,11 @@ def power_cut(mode, luks, disk, vars_path, workdir):
         finally:
             if proc.poll() is None:
                 proc.kill()
-    problems = ([] if kept else ["power cut: the line written before it is missing from kern.log"]) + \
-               ([] if clean else ["power cut: kern.log holds NUL bytes"])
+    problems = ([] if kept else ["the line written before it is missing from kern.log"]) + \
+               ([] if clean else ["kern.log holds NUL bytes"])
     print(f"[{mode}-{'luks' if luks else 'plain'}] power cut: "
-          + ("kern.log kept the line written a second before it, with no NUL bytes" if not problems
-             else "; ".join(problems)))
-    return problems
+          + ("; ".join(problems) or "kern.log kept the line written a second before it, with no NUL bytes"))
+    return [f"power cut: {problem}" for problem in problems]
 
 
 def new_case(workdir, mode, luks, autologin=False, nomodeset=False):
