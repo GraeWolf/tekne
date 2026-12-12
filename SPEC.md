@@ -924,6 +924,7 @@ which comes first:
 - ✅ (maintainer) Back in hybrid mode: everything as in Phase 20, so the idle GPU
   is `suspended` on battery and on AC, and offload works.
 
+**Phase 25: a kernel log that survives a power-off.** Reserved (2026-12-12).
 
 **Phase 19: docs and the 0.4 release.** Not started.
 - README, docs/customizing.md, docs/testing.md and the CHANGELOG.
