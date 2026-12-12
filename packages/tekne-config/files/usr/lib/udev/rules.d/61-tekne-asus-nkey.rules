@@ -1,0 +1,9 @@
+# Tekne hardware quirk (DEC-044): the ASUS N-KEY keyboard (ITE 8910, USB
+# 0b05:19b6) has one event node, which advertises pointer axes as well as its
+# keys, so input_id tags it as a mouse too. X's libinput driver then splits it
+# into a pointer and a keyboard subdevice, and XLibre's libseat backend never
+# re-enables that subdevice after a VT switch: the keyboard stops typing in X
+# after Ctrl+Alt+F2 and back. As a keyboard only, it isn't split. Its pointer
+# half sends nothing. Matched by the input device's own IDs; runs after
+# 60-input-id.rules, which sets the tags.
+ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}=="1", ENV{ID_INPUT_MOUSE}=="1", ATTRS{id/bustype}=="0003", ATTRS{id/vendor}=="0b05", ATTRS{id/product}=="19b6", ENV{ID_INPUT_MOUSE}="0"

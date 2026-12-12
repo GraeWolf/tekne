@@ -28,6 +28,16 @@ if [ "$1" = configure ]; then
 	if [ -x /etc/init.d/rsyslog ]; then
 		invoke-rc.d rsyslog restart || true
 	fi
+	# DEC-044: an ASUS N-KEY keyboard that's already plugged in gets its udev
+	# rule now: a "change" re-tags it as a keyboard only, and X re-adds it.
+	# Nothing matches in the image's build chroot.
+	for dev in /sys/class/input/event*; do
+		[ "$(cat "${dev}/device/id/bustype" 2>/dev/null)" = 0003 ] || continue
+		[ "$(cat "${dev}/device/id/vendor" 2>/dev/null)" = 0b05 ] || continue
+		[ "$(cat "${dev}/device/id/product" 2>/dev/null)" = 19b6 ] || continue
+		udevadm control --reload || true
+		udevadm trigger --action=change "${dev}" || true
+	done
 fi
 
 #DEBHELPER#

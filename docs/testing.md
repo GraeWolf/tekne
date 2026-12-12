@@ -48,7 +48,7 @@ Note anything that fails, with the output of `lspci -nn` and `dmesg | tail -50`.
 | Audio | Play a video in Brave: sound from the speakers; volume keys and mute change it; headphones switch output (`pavucontrol`) |
 | Microphone | `pavucontrol` → Input Devices shows the level moving when you speak |
 | Brightness | Brightness keys change the panel backlight |
-| Keyboard | Special keys, touchpad clicks and scrolling work |
+| Keyboard | Special keys, touchpad clicks and scrolling work; after `Ctrl+Alt+F2` and `Ctrl+Alt+F1`, the keyboard still types in X |
 | Bluetooth | `blueman-manager` sees nearby devices |
 | Suspend | `Mod+Shift+e` → suspend, then wake with the power button or lid: the desktop comes back, Wi-Fi reconnects |
 | Lock | `Mod+Escape` locks; your password (`live`) unlocks |

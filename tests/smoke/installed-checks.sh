@@ -126,6 +126,50 @@ if [ -x "${hook}" ]; then
 else
 	echo "ASUS_I8042_HOOK=missing"
 fi
+# DEC-044: tekne-config's udev rule tags the ASUS N-KEY keyboard (input IDs
+# 0003:0b05:19b6) as a keyboard only, so X doesn't split it. Two uinput devices
+# with keys and pointer axes: one with those IDs loses the mouse tag, one with
+# another product ID keeps it, like any other machine's devices (DEC-047).
+modprobe uinput 2>/dev/null
+python3 -I - <<'EOF' 2>&1 || echo "ASUS_NKEY_TAGS=error"
+import fcntl, glob, os, struct, subprocess, time
+
+def tags(product, name):
+    fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+    try:
+        fcntl.ioctl(fd, 0x40045564, 1)          # UI_SET_EVBIT EV_KEY
+        for code in list(range(1, 128)) + [0x110, 0x111]:  # keys, BTN_LEFT/RIGHT
+            fcntl.ioctl(fd, 0x40045565, code)   # UI_SET_KEYBIT
+        fcntl.ioctl(fd, 0x40045564, 2)          # UI_SET_EVBIT EV_REL
+        for code in (0, 1):                     # REL_X, REL_Y
+            fcntl.ioctl(fd, 0x40045566, code)   # UI_SET_RELBIT
+        setup = struct.pack("HHHH80sI", 3, 0x0b05, product, 1, name.encode(), 0)
+        fcntl.ioctl(fd, 0x405c5503, setup)      # UI_DEV_SETUP
+        fcntl.ioctl(fd, 0x5501)                 # UI_DEV_CREATE
+        node = None
+        for _ in range(50):
+            for n in glob.glob("/sys/class/input/event*"):
+                with open(n + "/device/name") as f:
+                    if f.read().strip() == name:
+                        node = n
+            if node:
+                break
+            time.sleep(0.1)
+        subprocess.run(["udevadm", "settle"], check=False)
+        props = subprocess.run(["udevadm", "info", "-q", "property", node],
+                               capture_output=True, text=True).stdout.split()
+        kbd = "ID_INPUT_KEYBOARD=1" in props
+        mouse = "ID_INPUT_MOUSE=1" in props
+        return "+".join(t for t, on in (("keyboard", kbd), ("mouse", mouse)) if on) or "none"
+    finally:
+        try:
+            fcntl.ioctl(fd, 0x5502)             # UI_DEV_DESTROY
+        finally:
+            os.close(fd)
+
+print(f"ASUS_NKEY_TAGS={tags(0x19b6, 'tekne-check N-KEY')}")
+print(f"OTHER_KBD_TAGS={tags(0x19b7, 'tekne-check other')}")
+EOF
 # DEC-049: rsyslog keeps the kernel's log (what dmesg shows) in kern.log,
 # from boot on, with lines written to /dev/kmsg (Tekne's sleep hooks), and
 # nothing else: no /dev/log socket. tekne-config replaces rsyslog's own

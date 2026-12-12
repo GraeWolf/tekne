@@ -950,7 +950,31 @@ matching line, only "binary file matches" on stderr.
   line written to `/dev/kmsg` reached kern.log, and kern.log stayed `root:adm`
   0640. Its NUL block of 2026-12-08 stays until the rotation moves it out.
 
-**Phase 26: the built-in keyboard after a VT switch.** Reserved (2026-12-12).
+**Phase 26: the built-in keyboard after a VT switch.** In progress. Maintainer's
+answers (2026-12-12, §10.13): a udev rule for the laptop's keyboard (DEC-044).
+Found in Phase 24's trial: after `Ctrl+Alt+F2` and `Ctrl+Alt+F1`, the laptop's
+built-in keyboard (ASUS N-KEY, USB `0b05:19b6`) stopped typing in X, in hybrid and
+in NVIDIA mode, while it still typed on the console and a USB keyboard kept
+working. Its one event node is tagged as a keyboard and a mouse, so X's libinput
+driver splits it, and XLibre's libseat backend never re-enables the keyboard half
+after a VT switch (DEC-044).
+- `tekne-config` ships `/usr/lib/udev/rules.d/61-tekne-asus-nkey.rules`, which sets
+  `ID_INPUT_MOUSE=0` on that keyboard's node, matched by its input IDs, and its
+  postinst applies it to a keyboard that's already plugged in. DEC-044,
+  docs/desktop-stack.md, docs/testing.md.
+- The XLibre bug is reported upstream (Y3), and Phase 19's CHANGELOG lists it as a
+  known limitation for other keyboards that udev tags as a mouse too (Y4).
+- ✅ (maintainer) A trial by hand on the laptop (Y1): a "change" on the keyboard's
+  node brings back a keyboard that stopped typing; its pointer half sends no
+  events; and with the rule in `/run/udev/rules.d`, X doesn't split it and it keeps
+  typing after `Ctrl+Alt+F2` and back.
+- ✅ `install.py`: a uinput device with keys, pointer axes and the keyboard's input
+  IDs is tagged as a keyboard only, and one with another product ID keeps its mouse
+  tag. The other install cases, the upgrade from 0.3, `nvidia.py` and
+  `live-boot.py` still pass.
+- ✅ (maintainer) The laptop runs the new `tekne-config`: the keyboard is tagged as a
+  keyboard only, X's log has no virtual subdevice for it, and it keeps typing in X
+  after `Ctrl+Alt+F2` and back, Fn keys included.
 
 **Phase 19: docs and the 0.4 release.** Not started.
 - README, docs/customizing.md, docs/testing.md and the CHANGELOG.
@@ -1068,6 +1092,23 @@ every recommendation the same day.
 - **J4, reading it:** docs/customizing.md and docs/testing.md search kern.log with
   `grep -a`, since logs written before Phase 25 may already hold NUL bytes.
   Recommended.
+
+### 10.13 Maintainer's answers for Phase 26 (2026-12-12)
+The agent's questions, each with its recommendation, after reading XLibre's source
+and X's logs of the two times the laptop's keyboard stopped typing (§10.7, Phase
+26). The maintainer accepted every recommendation the same day.
+- **Y1, a trial:** by hand on the laptop, outside Phase 24's trial: bring the
+  keyboard back with a udev "change", count its pointer events, then the rule from
+  `/run/udev/rules.d` and the VT switch again. Recommended.
+- **Y2, the fix:** a udev rule in `tekne-config` that tags the keyboard as a keyboard
+  only, as a DEC-044 quirk, in a Phase 26 of its own with CI on a `phase26` branch.
+  Recommended. (Alternatives: patching XLibre, which Tekne takes from XLibre's
+  repository; or XLibre's logind backend instead of libseat, against DEC-045.)
+- **Y3, upstream:** an issue in XLibre's tracker, with a suggested change to
+  `enable_seat()` marked untested, posted by the maintainer. Recommended.
+- **Y4, other keyboards:** the CHANGELOG's known limitations: a keyboard that udev
+  tags as a mouse too stops typing in X after a VT switch until it's plugged in
+  again. Recommended.
 
 ## 11. Notes for coding-agent sessions
 The full working rules are in [AGENTS.md](AGENTS.md). In short:
