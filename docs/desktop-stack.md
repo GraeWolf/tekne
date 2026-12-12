@@ -130,7 +130,7 @@ rofi.
     every 1% battery drop (DEC-044, DEC-046).
   - `tekne-no-ac-wake` turns off the AC adapter's wakeup before sleep (DEC-046).
 - **Input quirk (DEC-044).** `61-tekne-asus-nkey.rules` (udev) tags the ASUS N-KEY
-  keyboard's event node as a keyboard only. Tagged as a mouse too, it's split by
+  keyboard's input device and its event node as a keyboard only. Tagged as a mouse too, it's split by
   X's libinput driver, and XLibre's libseat backend doesn't re-enable the keyboard
   half after a VT switch, so it stopped typing in X after `Ctrl+Alt+F2` and back.
 

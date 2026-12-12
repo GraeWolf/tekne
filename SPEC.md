@@ -959,8 +959,9 @@ working. Its one event node is tagged as a keyboard and a mouse, so X's libinput
 driver splits it, and XLibre's libseat backend never re-enables the keyboard half
 after a VT switch (DEC-044).
 - `tekne-config` ships `/usr/lib/udev/rules.d/61-tekne-asus-nkey.rules`, which sets
-  `ID_INPUT_MOUSE=0` on that keyboard's node, matched by its input IDs, and its
-  postinst applies it to a keyboard that's already plugged in. DEC-044,
+  `ID_INPUT_MOUSE=0` on that keyboard's input device and its nodes (libinput
+  combines the tags of the event node and its parent), matched by its input IDs,
+  and its postinst applies it to a keyboard that's already plugged in. DEC-044,
   docs/desktop-stack.md, docs/testing.md.
 - The XLibre bug is reported upstream (Y3), and Phase 19's CHANGELOG lists it as a
   known limitation for other keyboards that udev tags as a mouse too (Y4).
@@ -971,10 +972,12 @@ after a VT switch (DEC-044).
 - ✅ `install.py`: a uinput device with keys, pointer axes and the keyboard's input
   IDs is tagged as a keyboard only, and one with another product ID keeps its mouse
   tag. The other install cases, the upgrade from 0.3, `nvidia.py` and
-  `live-boot.py` still pass. Passed 2026-12-12 (CI run 49013062890 at `61c8303`,
-  in every install case, the upgrade and `nvidia.py`). Its first attempt failed in
-  `live-boot.py` (UEFI): the check that lists the desktop's processes ran while
-  `tekne-bar-watch` was restarting polybar, a race in the test, and the rerun passed.
+  `live-boot.py` still pass. CI run 49013062890 at `61c8303` passed (after a rerun:
+  the first attempt failed on a race in `live-boot.py`'s process check, fixed
+  apart from this phase), but its check read the event node's tags only. On the
+  laptop, the rule then tagged the node as a keyboard only, and libinput still
+  split it: libinput also reads the parent input device's tags, which still said
+  mouse. The rule now applies to the input device too, and the check reads both.
 - ✅ (maintainer) The laptop runs the new `tekne-config`: the keyboard is tagged as a
   keyboard only, X's log has no virtual subdevice for it, and it keeps typing in X
   after `Ctrl+Alt+F2` and back, Fn keys included.

@@ -127,9 +127,10 @@ else
 	echo "ASUS_I8042_HOOK=missing"
 fi
 # DEC-044: tekne-config's udev rule tags the ASUS N-KEY keyboard (input IDs
-# 0003:0b05:19b6) as a keyboard only, so X doesn't split it. Two uinput devices
-# with keys and pointer axes: one with those IDs loses the mouse tag, one with
-# another product ID keeps it, like any other machine's devices (DEC-047).
+# 0003:0b05:19b6) as a keyboard only, so X doesn't split it. libinput reads the
+# tags of the event node and of its parent input device, so both count. Two
+# uinput devices with keys and pointer axes: one with those IDs loses the mouse
+# tag, one with another product ID keeps it, like any other machine's (DEC-047).
 modprobe uinput 2>/dev/null
 python3 -I - <<'EOF' 2>&1 || echo "ASUS_NKEY_TAGS=error"
 import fcntl, glob, os, struct, subprocess, time
@@ -156,8 +157,10 @@ def tags(product, name):
                 break
             time.sleep(0.1)
         subprocess.run(["udevadm", "settle"], check=False)
-        props = subprocess.run(["udevadm", "info", "-q", "property", node],
-                               capture_output=True, text=True).stdout.split()
+        props = []
+        for dev in (node, os.path.realpath(node + "/device")):
+            props += subprocess.run(["udevadm", "info", "-q", "property", dev],
+                                    capture_output=True, text=True).stdout.split()
         kbd = "ID_INPUT_KEYBOARD=1" in props
         mouse = "ID_INPUT_MOUSE=1" in props
         return "+".join(t for t, on in (("keyboard", kbd), ("mouse", mouse)) if on) or "none"
