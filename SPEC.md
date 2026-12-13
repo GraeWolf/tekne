@@ -950,7 +950,7 @@ matching line, only "binary file matches" on stderr.
   line written to `/dev/kmsg` reached kern.log, and kern.log stayed `root:adm`
   0640. Its NUL block of 2026-12-08 stays until the rotation moves it out.
 
-**Phase 26: the built-in keyboard after a VT switch.** In progress. Maintainer's
+**Phase 26: the built-in keyboard after a VT switch.** ✔ Complete (2026-12-12). Maintainer's
 answers (2026-12-12, §10.13): a udev rule and a libinput quirk for the laptop's
 keyboard (DEC-044).
 Found in Phase 24's trial: after `Ctrl+Alt+F2` and `Ctrl+Alt+F1`, the laptop's
@@ -990,7 +990,8 @@ after a VT switch (DEC-044).
   mouse. The rule now applies to the input device too, and the check reads both.
   CI run 49029590054 at `ffe919e` passed with that. The uinput devices now have
   wheels too, and with X running (the autologin cases) the check reads X's log:
-  the keyboard with the N-KEY's IDs is added whole, and the other one is split.
+  the keyboard with the N-KEY's IDs is added whole, and the other one is split. CI
+  run 49040364506 at `d6ade25` passed with the quirk.
 - ✅ (maintainer) The laptop runs the new `tekne-config`, without the trial quirk,
   and has rebooted: the keyboard is tagged as a keyboard only, X's log has no
   virtual subdevice for it, and it keeps typing in X after `Ctrl+Alt+F2` and back,
