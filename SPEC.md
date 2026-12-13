@@ -992,7 +992,10 @@ after a VT switch (DEC-044).
 - ✅ (maintainer) The laptop runs the new `tekne-config`, without the trial quirk,
   and has rebooted: the keyboard is tagged as a keyboard only, X's log has no
   virtual subdevice for it, and it keeps typing in X after `Ctrl+Alt+F2` and back,
-  Fn keys included.
+  Fn keys included. Passed on 2026-12-12 with `0.4~rc1~dev166.gd6ade25`, after a
+  reboot: the node and its input device say `ID_INPUT_MOUSE=0`, X added the keyboard
+  as one KEYBOARD device, logged no libseat error at the VT switch, and the
+  maintainer found it working as expected afterwards.
 
 **Phase 19: docs and the 0.4 release.** Not started.
 - README, docs/customizing.md, docs/testing.md and the CHANGELOG.
