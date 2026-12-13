@@ -967,8 +967,10 @@ after a VT switch (DEC-044).
   `EV_REL` axes from libinput, since libinput makes any keyboard with a scroll wheel
   a pointer too (Z2). libinput reads it when X starts. DEC-044,
   docs/desktop-stack.md, docs/testing.md.
-- The XLibre bug is reported upstream (Y3), and Phase 19's CHANGELOG lists it as a
-  known limitation for other keyboards that X's libinput driver splits (Y4).
+- The XLibre bug is reported upstream (Y3):
+  [xserver#4582](https://github.com/X11Libre/xserver/issues/4582), 2026-12-12.
+  Phase 19's CHANGELOG lists it as a known limitation for other keyboards that X's
+  libinput driver splits (Y4).
 - ✅ (maintainer) A trial by hand on the laptop (Y1): a "change" on the keyboard's
   node brings back a keyboard that stopped typing; its pointer half sends no
   events; and with the rule in `/run/udev/rules.d`, X doesn't split it and it keeps
