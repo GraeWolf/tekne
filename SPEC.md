@@ -1002,6 +1002,8 @@ after a VT switch (DEC-044).
   as one KEYBOARD device, logged no libseat error at the VT switch, and the
   maintainer found it working as expected afterwards.
 
+**Phase 27: an HDMI monitor in hybrid mode.** Reserved (2026-12-13).
+
 **Phase 19: docs and the 0.4 release.** Not started.
 - README, docs/customizing.md, docs/testing.md and the CHANGELOG.
 - ✅ `v0.4` is released through CI (DEC-039) and published, after release candidates
