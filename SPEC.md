@@ -905,7 +905,9 @@ upstream's release tarball, packaged as `tekne-neovim` (DEC-050).
 comes after Phases 21–23 (M4). Maintainer's answers for its first trial
 (2026-12-06): §10.11, H1–H4. The trial's first step failed on 2026-12-12: on the
 7.3 kernels the idle GPU never powers off, an NVIDIA bug fixed in a driver not yet
-in its Debian repository (DEC-041). The trial goes on on 7.2.11 (§10.11, G1–G3).
+in its Debian repository (DEC-041). The trial goes on on 7.2.11 (§10.11, G1–G3). The trial
+passed on 2026-12-13, and found two bugs that an HDMI monitor causes in hybrid mode
+too, which go to Phase 27 first (§10.11, H5–H9).
 An opt-in mode in which the NVIDIA GPU drives the panel and the HDMI port
 (DEC-048). The trial by hand (DEC-041's History, 2026-11-26) leaves one open question,
 which comes first:
@@ -1240,6 +1242,63 @@ recommendation; the maintainer accepted every recommendation the same day.
   backports drops it.)
 - **G3, Phase 24 meanwhile:** steps 2–5 of the trial run on 7.2.11. Phase 24's
   hybrid-mode check runs on 7.3 as well, once the fixed driver is in. Recommended.
+
+The trial's steps 2–5 ran on 7.2.11 on 2026-12-12 and 2026-12-13, with an HDMI
+monitor at 2560×1440, and the laptop ended in hybrid mode with every trial file
+removed.
+- **Hybrid mode with the trial's files:** X ignored the file and started as in 0.3;
+  the idle GPU was `suspended`, and offload worked.
+- **The NVIDIA mode:** X used the file: `modesetting` on the NVIDIA GPU with glamor,
+  the AMD GPU as a secondary GPU, no NVIDIA DDX, the backlight `nvidia_0`. HDMI was
+  placed right of the panel with its own bar, blank until the transform workaround,
+  then showing the desktop; the tray stayed on the panel. Offload and hibernation
+  worked, and both screens came back.
+- **Without X (H3):** a mode set from an offset into a framebuffer twice the mode's
+  width showed nothing on the NVIDIA GPU's HDMI and panel, though the kernel's atomic
+  check and commit succeeded and its DRM log shows no error; from the buffer's
+  corner, or from a buffer of its own, it showed the picture. On the AMD GPU's panel
+  all three showed the picture. So the report goes to NVIDIA's
+  `open-gpu-kernel-modules`.
+- **Suspend with HDMI plugged in** woke the laptop at once, in the NVIDIA mode and in
+  hybrid mode, whether or not the NVIDIA GPU was driving HDMI; without HDMI it stayed
+  asleep. The wake is GPIO 16 of the AMD GPIO controller: the firmware's handler
+  (`\_SB.GPIO._EVT` in an AMD SSDT) sends event 0x81 to the NVIDIA GPU, and the
+  count rose when HDMI was plugged in. Hibernation isn't affected.
+- **Hybrid mode, HDMI plugged in at boot:** the idle GPU stayed `active` with only X
+  holding it, as always, and stayed so after the cable was pulled. `nvidia-drm`'s
+  framebuffer console was registered; booted without HDMI it wasn't, and the GPU was
+  `suspended`. Plugged in later, the GPU woke for the hot-plug and was `suspended`
+  again about 15 seconds later.
+- A VT switch stopped the built-in keyboard in X; that's Phase 26's, fixed since.
+  Closing the lid with HDMI plugged in doesn't suspend: elogind counts the laptop as
+  docked, its default, which Tekne keeps.
+
+The agent's further questions, each with its recommendation. The maintainer accepted
+H5 and H6 on 2026-12-12 and H7–H9 on 2026-12-13.
+- **H5, a trial of a fix for the wake:** `gpiolib_acpi.ignore_wake=AMDI0030:00@16` on
+  the kernel command line through a GRUB file the rollback removes. Passed in the
+  NVIDIA mode: suspend with HDMI plugged in stayed asleep, a key, the power button
+  and opening the lid woke it, both screens came back, and HDMI's hot-plug still
+  worked while awake. Recommended.
+- **H6, the firmware's tables:** copied by a root script to the maintainer's
+  `~/mux-trial` and read without `iasl`, to find GPIO 16's handler. Never committed.
+  Recommended.
+- **H7, the wake's fix:** the kernel parameter as a DEC-044 quirk in
+  `tekne-branding`, beside its `tekne-console.cfg`, in both modes, added only when
+  the DMI board name is `GA503RM`, since GPIO 16 may be a real wake source on other
+  AMD machines (DEC-047). A patch adding the machine to the kernel's
+  `gpiolib-acpi-quirks.c` is drafted for linux-gpio, and the maintainer sends it.
+  Recommended. (Alternative: a known limitation, unplugging HDMI before a suspend.)
+- **H8, the GPU kept on:** `tekne-nvidia` loads `nvidia-drm` with `fbdev=0` when the
+  NVIDIA GPU isn't the boot GPU, through a modprobe `install` rule reading `boot_vga`;
+  in the NVIDIA mode the framebuffer console stays, as it carries the consoles there.
+  A trial by hand first. Recommended. (Alternative: a known limitation, unplugging
+  HDMI at boot.)
+- **H9, where:** H7 and H8 are 0.3's bugs in hybrid mode and need no MUX, so they're
+  Phase 27, reserved on `master` and landing before Phase 24. Phase 24 goes on with
+  `tekne-gpu-mode`, the X setup, the workaround in `tekne-bar-watch`, Phase 16's bar
+  race (which the trial didn't hit) and the report to NVIDIA. Recommended.
+  (Alternative: all of it in Phase 24.)
 
 ### 10.12 Maintainer's answers for Phase 25 (2026-12-12)
 The agent's questions, each with its recommendation, after a root check of the
