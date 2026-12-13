@@ -975,8 +975,10 @@ after a VT switch (DEC-044).
   typing after `Ctrl+Alt+F2` and back. On 2026-12-12, the packaged rule (both
   versions, below) left it split: libinput still saw the wheels. With a trial
   quirk in `/etc/libinput/local-overrides.quirks` (Z1) and a reboot, X added it as
-  one keyboard, logged no libseat error at the VT switch, and it kept typing. Still
-  to report: the pointer-event count.
+  one keyboard, logged no libseat error at the VT switch, and it kept typing. A
+  "change" made X re-add the keyboard (16:17:50). Counting the node's events for
+  60 s while pressing keys, Fn combinations and the ROG key found no pointer events,
+  so hiding its `EV_REL` axes loses nothing.
 - ✅ `install.py`: a uinput device with keys, pointer axes and the keyboard's input
   IDs is tagged as a keyboard only, and one with another product ID keeps its mouse
   tag. The other install cases, the upgrade from 0.3, `nvidia.py` and
