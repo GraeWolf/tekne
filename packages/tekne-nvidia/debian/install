@@ -4,3 +4,4 @@ files/usr/lib/udev/rules.d/80-tekne-nvidia-pm.rules usr/lib/udev/rules.d/
 files/usr/bin/tekne-prime-run usr/bin/
 files/usr/sbin/tekne-nvidia-remove usr/sbin/
 files/usr/libexec/tekne/tekne-nvidia-tlp usr/libexec/tekne/
+files/usr/libexec/tekne/tekne-nvidia-fbdev usr/libexec/tekne/

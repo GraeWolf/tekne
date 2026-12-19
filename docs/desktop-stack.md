@@ -136,6 +136,11 @@ rofi.
   wheel, it's split by X's libinput driver, and XLibre's libseat backend doesn't
   re-enable the keyboard half after a VT switch, so it stopped typing in X after
   `Ctrl+Alt+F2` and back.
+- **Wake quirk (DEC-044).** On the ASUS GA503RM, tekne-branding's
+  `/etc/default/grub.d/tekne-asus-gpio-wake.cfg` adds
+  `gpiolib_acpi.ignore_wake=AMDI0030:00@16` to the kernel command line: the
+  firmware raises that GPIO when HDMI's hot-plug state changes, which woke every
+  suspend while a monitor was plugged in. Other machines' command lines don't change.
 
 ## 3. Keybindings (defaults)
 

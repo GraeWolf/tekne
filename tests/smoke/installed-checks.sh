@@ -126,6 +126,23 @@ if [ -x "${hook}" ]; then
 else
 	echo "ASUS_I8042_HOOK=missing"
 fi
+# DEC-044: tekne-branding's GRUB file adds the GPIO 16 wake quirk only on the
+# ASUS GA503RM. The VM's DMI gives an unchanged command line, and its kernel
+# booted without it; a fake DMI directory of that board gets the parameter.
+cfg=/etc/default/grub.d/tekne-asus-gpio-wake.cfg
+if [ -r "${cfg}" ]; then
+	real="$(GRUB_CMDLINE_LINUX_DEFAULT=x sh -c ". ${cfg}; echo \"\${GRUB_CMDLINE_LINUX_DEFAULT}\"")"
+	fake=/tmp/tekne-dmi
+	rm -rf "${fake}"; mkdir -p "${fake}"
+	echo "ASUSTeK COMPUTER INC." > "${fake}/board_vendor"
+	echo GA503RM > "${fake}/board_name"
+	board="$(TEKNE_DMI="${fake}" GRUB_CMDLINE_LINUX_DEFAULT=x sh -c ". ${cfg}; echo \"\${GRUB_CMDLINE_LINUX_DEFAULT}\"")"
+	rm -rf "${fake}"
+	echo "ASUS_GPIO_WAKE=$([ "${real}" = x ] && echo unchanged || echo "${real}"),$([ "${board}" = "x gpiolib_acpi.ignore_wake=AMDI0030:00@16" ] && echo added || echo "${board}")"
+else
+	echo "ASUS_GPIO_WAKE=missing"
+fi
+echo "ASUS_GPIO_CMDLINE=$(grep -q gpiolib_acpi /proc/cmdline && echo present || echo absent)"
 # DEC-044: tekne-config's udev rule tags the ASUS N-KEY keyboard (input IDs
 # 0003:0b05:19b6) as a keyboard only, and its libinput quirk hides the node's
 # EV_REL axes, so X doesn't split it into a pointer and a keyboard subdevice.

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Prints the fbdev value nvidia-drm should load with (DEC-041), for the modprobe
+# rule in /etc/modprobe.d/tekne-nvidia.conf: 0 when an NVIDIA display GPU isn't
+# the boot GPU (a hybrid laptop, where another GPU carries the consoles), 1
+# otherwise. With fbdev=1 on a hybrid laptop, nvidia-drm's framebuffer console
+# lights a monitor plugged into the NVIDIA GPU at boot and keeps the idle GPU on.
+# Prints 1 if anything is unclear, so the consoles never go dark.
+# An optional argument replaces /sys/bus/pci/devices, for tests.
+devices="${1:-/sys/bus/pci/devices}"
+fbdev=1
+for d in "${devices}"/*; do
+	[ "$(cat "${d}/vendor" 2>/dev/null)" = 0x10de ] || continue
+	[ "$(cat "${d}/boot_vga" 2>/dev/null)" = 0 ] && fbdev=0
+done
+echo "${fbdev}"

@@ -7,3 +7,4 @@ branding/logo.svg usr/share/tekne/branding/
 build/logo.png usr/share/tekne/branding/
 files/etc/default/grub.d/tekne-console.cfg etc/default/grub.d/
 files/initramfs/tekne-banner usr/share/initramfs-tools/scripts/init-premount/
+files/etc/default/grub.d/tekne-asus-gpio-wake.cfg etc/default/grub.d/

@@ -118,6 +118,10 @@ sudo service tekne-firewall status
 - **Everything on screen while booting:** remove `quiet` from
   `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub`, then `sudo update-grub`.
   Without `quiet`, the banner above the LUKS prompt is also skipped.
+- **Hardware quirks on the kernel command line:**
+  `/etc/default/grub.d/tekne-asus-gpio-wake.cfg` adds one only on the ASUS ROG
+  Zephyrus G15 GA503RM, so an HDMI monitor doesn't wake it from suspend (DEC-044).
+  Edit it, then run `sudo update-grub`.
 - **GRUB theme:** `/etc/default/grub.d/tekne-theme.cfg` selects
   `/boot/grub/themes/tekne`. Point `GRUB_THEME` elsewhere, or delete the line
   for GRUB's plain menu, then `sudo update-grub`.
@@ -220,6 +224,10 @@ minutes and needs about 1 GiB, then sets it up for Tekne. Reboot afterwards.
   power-source change (DEC-041). A `RUNTIME_PM_ENABLE` of your own in
   `/etc/tlp.conf` replaces it. If the GPU's PCI addresses ever change,
   `sudo dpkg-reconfigure tekne-nvidia` rewrites the file.
+- On a laptop whose NVIDIA GPU isn't the boot GPU, `nvidia-drm` loads without its
+  framebuffer console (`fbdev=0`), which would otherwise light a monitor plugged into
+  the NVIDIA GPU at boot and keep the GPU on. `/usr/libexec/tekne/tekne-nvidia-fbdev`
+  decides, and `/etc/modprobe.d/tekne-nvidia.conf` asks it (DEC-041).
 - Known limitation: outputs wired to the NVIDIA GPU (often HDMI) don't work;
   outputs on the integrated GPU do.
 

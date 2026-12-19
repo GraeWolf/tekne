@@ -116,10 +116,14 @@ in QEMU (`tests/smoke/nvidia.py`), but only real hardware can check the driver:
    `/proc/driver/nvidia/gpus/*/power` says "Video Memory: Off". The same on AC:
    `/etc/tlp.d/50-tekne-nvidia.conf` lists the GPU's PCI functions, and every
    one of them (`lspci -d 10de:`) has `power/control` `auto` and is `suspended`
-   (DEC-041). Plugging in and unplugging change neither.
+   (DEC-041). Plugging in and unplugging change neither. The same with a monitor
+   plugged into the NVIDIA GPU's port at boot: `nvidia-drm` says `fbdev` `N`
+   (`/sys/module/nvidia_drm/parameters/fbdev`), and the GPU still powers off.
 4. **Suspend and hibernate,** on AC and on battery: the session resumes and every
    keyboard works. (ASUS N-KEY keyboards need DEC-044's hook, which tekne-config
-   ships.) After a hibernation, suspend still works.
+   ships.) After a hibernation, suspend still works. With an HDMI monitor plugged
+   in, a suspend stays asleep until a key wakes it (on the ASUS GA503RM through
+   DEC-044's GRUB quirk: `/proc/cmdline` has `gpiolib_acpi.ignore_wake`).
 5. **No hybrid sleep:** `loginctl hybrid-sleep` is refused, and `upower --dump`
    shows `critical-action: Hibernate` (DEC-041).
 6. **A kernel upgrade:** after `apt upgrade` brings a new backports kernel, DKMS

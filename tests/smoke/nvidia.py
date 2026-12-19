@@ -89,6 +89,19 @@ echo "TLP_FAKE=$(grep '^RUNTIME_PM_ENABLE' $tlpconf 2>/dev/null)"
 echo "TLP_READ=$(grep '^RUNTIME_PM_ENABLE=' /tmp/nv/tlp.conf | tr -d '"' | cut -d= -f2 | xargs)"
 /usr/libexec/tekne/tekne-nvidia-tlp
 echo "TLP_REAL=$([ -e $tlpconf ] && echo present || echo absent)"
+# DEC-041: nvidia-drm loads with the fbdev value tekne-nvidia-fbdev prints: 0
+# when an NVIDIA GPU isn't the boot GPU (hybrid), 1 otherwise. A fake sysfs
+# checks both; the VM has no NVIDIA GPU, so 1.
+echo "FBDEV_RULE=$(modprobe -c | grep -q '^install nvidia_drm .*tekne-nvidia-fbdev' && echo present || echo missing)"
+fake=/tmp/nv/fb
+mkdir -p "$fake/0000:01:00.0" "$fake/0000:01:00.1" "$fake/0000:06:00.0"
+echo 0x10de > "$fake/0000:01:00.0/vendor"; echo 0 > "$fake/0000:01:00.0/boot_vga"
+echo 0x10de > "$fake/0000:01:00.1/vendor"
+echo 0x1002 > "$fake/0000:06:00.0/vendor"; echo 1 > "$fake/0000:06:00.0/boot_vga"
+echo "FBDEV_HYBRID=$(/usr/libexec/tekne/tekne-nvidia-fbdev "$fake")"
+echo 1 > "$fake/0000:01:00.0/boot_vga"; echo 0 > "$fake/0000:06:00.0/boot_vga"
+echo "FBDEV_NVIDIA=$(/usr/libexec/tekne/tekne-nvidia-fbdev "$fake")"
+echo "FBDEV_REAL=$(/usr/libexec/tekne/tekne-nvidia-fbdev)"
 """
 
 PURGE_GUEST = r"""
@@ -212,7 +225,9 @@ def main():
                       ("NVIDIA_INSTALL", "ok"), ("NEW_SYSTEMD", "0"), ("DRIVER_ORIGIN", "1"),
                       ("DKMS", "1"), ("PERSISTENCED", "absent"), ("PRIME_RUN", "present"),
                       ("TLP_CONF", "absent"), ("TLP_FAKE", 'RUNTIME_PM_ENABLE+="01:00.0 01:00.1"'),
-                      ("TLP_READ", "01:00.0 01:00.1"), ("TLP_REAL", "absent")]:
+                      ("TLP_READ", "01:00.0 01:00.1"), ("TLP_REAL", "absent"),
+                      ("FBDEV_RULE", "present"), ("FBDEV_HYBRID", "0"), ("FBDEV_NVIDIA", "1"),
+                      ("FBDEV_REAL", "1")]:
         got = r.get(key)
         if key == "PERSISTENCED" and got == "not-installed":
             got = "absent"
