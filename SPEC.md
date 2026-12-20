@@ -1002,7 +1002,7 @@ after a VT switch (DEC-044).
   as one KEYBOARD device, logged no libseat error at the VT switch, and the
   maintainer found it working as expected afterwards.
 
-**Phase 27: an HDMI monitor in hybrid mode.** In progress (started 2026-12-19).
+**Phase 27: an HDMI monitor in hybrid mode.** ✔ Complete (2026-12-20).
 Maintainer's answers (2026-12-13, H7–H9, with Phase 24's trial): a GRUB quirk for
 the laptop's suspend wake (DEC-044) and `nvidia-drm` without its framebuffer console
 on hybrid laptops (DEC-041), as a phase of their own before Phase 24. Maintainer's
@@ -1047,15 +1047,23 @@ Found in Phase 24's trial (kernel 7.2.11), and so in 0.3's hybrid mode too:
   docs/desktop-stack.md, docs/customizing.md, docs/testing.md.
 - ✅ `install.py`: the GRUB file leaves the VM's command line unchanged and adds the
   parameter for a fake `GA503RM` DMI directory, and the VM's kernel booted without
-  it. The other install cases and the upgrade from 0.3 still pass.
+  it. The other install cases and the upgrade from 0.3 still pass. CI run
+  50541827410 at `43991fe` passed, and run 50665248438 at `4aa3814`.
 - ✅ `nvidia.py`: the modprobe rule is read, and `tekne-nvidia-fbdev` prints 0 for a
   fake hybrid sysfs, 1 for a fake one with the NVIDIA GPU as the boot GPU, and 1 in
   the VM. TLP's file for a fake sysfs with two NVIDIA functions behind a root port
-  lists both functions and the root port, and TLP reads all three.
+  lists both functions and the root port, and TLP reads all three. CI run
+  50665248438 at `4aa3814` passed.
 - ✅ (maintainer) The laptop runs the new packages: in hybrid mode, with an HDMI
   monitor plugged in at boot, on battery and on AC, the idle GPU and its root port
   are `suspended` and `nvidia-drm` has `fbdev=N`; a suspend with HDMI plugged in stays asleep until a key wakes it; the
-  lid and the power button wake it; and `/proc/cmdline` has the parameter.
+  lid and the power button wake it; and `/proc/cmdline` has the parameter. Passed on 2026-12-20
+  with `tekne-branding` and `tekne-nvidia` from `4aa3814`, no trial files: booted on
+  AC with HDMI, the GPU, its audio and its root port `suspended` (Video Memory Off),
+  and offload woke the GPU and let it power off again; booted on battery with HDMI
+  (`43991fe`'s packages; the root port only matters on AC), the GPU `suspended`.
+  Three suspends with HDMI plugged in slept until a key, the power button and the
+  lid woke them; GPIO 16 woke none of them.
 
 **Phase 19: docs and the 0.4 release.** Not started.
 - README, docs/customizing.md, docs/testing.md and the CHANGELOG.
