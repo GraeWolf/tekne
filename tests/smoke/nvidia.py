@@ -73,15 +73,17 @@ echo "DRIVER_VERSION=$(dpkg-query -W -f '${Version}' nvidia-driver 2>/dev/null)"
 echo "DKMS=$(dkms status 2>/dev/null | grep -c "$(uname -r).*installed")"
 echo "PERSISTENCED=$(dpkg-query -W -f '${db:Status-Status}' nvidia-persistenced 2>/dev/null || echo absent)"
 echo "PRIME_RUN=$([ -x /usr/bin/tekne-prime-run ] && echo present || echo missing)"
-# DEC-041: TLP's file lists the NVIDIA GPU's functions. The VM has none, so the
-# postinst wrote nothing. A fake sysfs with two NVIDIA functions and another
-# device checks what it writes and that TLP reads it; then the real sysfs
-# removes it again.
+# DEC-041: TLP's file lists the NVIDIA GPU's functions and the bridges above
+# them. The VM has none, so the postinst wrote nothing. A fake sysfs with two
+# NVIDIA functions behind a root port and another device checks what it writes
+# and that TLP reads it; then the real sysfs removes it again.
 tlpconf=/etc/tlp.d/50-tekne-nvidia.conf
 echo "TLP_CONF=$([ -e $tlpconf ] && echo present || echo absent)"
 fake=/tmp/nv/pci
-for d in 0000:01:00.0:0x10de 0000:01:00.1:0x10de 0000:00:02.0:0x1af4; do
-	mkdir -p "$fake/${d%:*}"; echo "${d##*:}" > "$fake/${d%:*}/vendor"
+mkdir -p "$fake"
+for d in 0000:00:01.1/0000:01:00.0:0x10de 0000:00:01.1/0000:01:00.1:0x10de 0000:00:02.0:0x1af4; do
+	dev=/tmp/nv/devices/pci0000:00/${d%:*}
+	mkdir -p "$dev"; echo "${d##*:}" > "$dev/vendor"; ln -s "$dev" "$fake/${dev##*/}"
 done
 /usr/libexec/tekne/tekne-nvidia-tlp "$fake"
 echo "TLP_FAKE=$(grep '^RUNTIME_PM_ENABLE' $tlpconf 2>/dev/null)"
@@ -224,8 +226,8 @@ def main():
     for key, want in [("APT_UPDATE", "ok"), ("REPO_INSTALL", "ok"), ("NVIDIA_UPDATE", "ok"),
                       ("NVIDIA_INSTALL", "ok"), ("NEW_SYSTEMD", "0"), ("DRIVER_ORIGIN", "1"),
                       ("DKMS", "1"), ("PERSISTENCED", "absent"), ("PRIME_RUN", "present"),
-                      ("TLP_CONF", "absent"), ("TLP_FAKE", 'RUNTIME_PM_ENABLE+="01:00.0 01:00.1"'),
-                      ("TLP_READ", "01:00.0 01:00.1"), ("TLP_REAL", "absent"),
+                      ("TLP_CONF", "absent"), ("TLP_FAKE", 'RUNTIME_PM_ENABLE+="01:00.0 01:00.1 00:01.1"'),
+                      ("TLP_READ", "01:00.0 01:00.1 00:01.1"), ("TLP_REAL", "absent"),
                       ("FBDEV_RULE", "present"), ("FBDEV_HYBRID", "0"), ("FBDEV_NVIDIA", "1"),
                       ("FBDEV_REAL", "1")]:
         got = r.get(key)

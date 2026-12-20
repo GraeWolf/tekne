@@ -1005,7 +1005,9 @@ after a VT switch (DEC-044).
 **Phase 27: an HDMI monitor in hybrid mode.** In progress (started 2026-12-19).
 Maintainer's answers (2026-12-13, H7–H9, with Phase 24's trial): a GRUB quirk for
 the laptop's suspend wake (DEC-044) and `nvidia-drm` without its framebuffer console
-on hybrid laptops (DEC-041), as a phase of their own before Phase 24.
+on hybrid laptops (DEC-041), as a phase of their own before Phase 24. Maintainer's
+answers (2026-12-20, Q1–Q3): TLP's file for the GPU lists the bridges above it too,
+in this phase.
 Found in Phase 24's trial (kernel 7.2.11), and so in 0.3's hybrid mode too:
 - With an HDMI monitor plugged in, every suspend woke the laptop at once, whether or
   not the NVIDIA GPU was driving HDMI; without it the laptop stayed asleep. The wake
@@ -1022,6 +1024,13 @@ Found in Phase 24's trial (kernel 7.2.11), and so in 0.3's hybrid mode too:
   rule loading `nvidia-drm` with `fbdev=0` when the NVIDIA GPU isn't the boot GPU,
   booted with HDMI plugged in: no NVIDIA framebuffer, the GPU `suspended`, offload
   working, and the consoles on tty2 working.
+- The first laptop check of the packages (2026-12-20) found the GPU still held
+  `active` when the laptop booted on AC with HDMI plugged in, even after the
+  charger was pulled. Booted on battery with HDMI, or on AC without it, it powered
+  off. On AC, TLP holds every PCI device on, and Phase 20 exempted only the GPU's
+  own functions, so the GPU's root port stayed on. With the root port added to
+  `RUNTIME_PM_ENABLE` by hand, the laptop booted on AC with HDMI: the GPU and the
+  root port `suspended`, and offload working.
 - `tekne-branding` ships `/etc/default/grub.d/tekne-asus-gpio-wake.cfg`, which adds
   the parameter only when the DMI board is ASUS's `GA503RM`, since GPIO 16 may be a
   real wake source on other AMD machines (DEC-047); its postinst already runs
@@ -1030,17 +1039,22 @@ Found in Phase 24's trial (kernel 7.2.11), and so in 0.3's hybrid mode too:
 - `tekne-nvidia`'s modprobe file loads `nvidia-drm` with the `fbdev` value
   `/usr/libexec/tekne/tekne-nvidia-fbdev` prints: 0 when an NVIDIA GPU isn't the
   boot GPU, 1 otherwise, where its framebuffer carries the consoles (the NVIDIA mode
-  of Phase 24, or an NVIDIA-only machine). DEC-041, DEC-044,
+  of Phase 24, or an NVIDIA-only machine).
+- `tekne-nvidia-tlp` lists the PCI bridges above the NVIDIA GPU's functions as well
+  (the root port, and any switch ports in between), read from sysfs. A bridge only
+  suspends once everything behind it has, so this changes nothing while the GPU is
+  in use, and nothing on a machine without an NVIDIA GPU. DEC-041, DEC-044,
   docs/desktop-stack.md, docs/customizing.md, docs/testing.md.
 - ✅ `install.py`: the GRUB file leaves the VM's command line unchanged and adds the
   parameter for a fake `GA503RM` DMI directory, and the VM's kernel booted without
   it. The other install cases and the upgrade from 0.3 still pass.
 - ✅ `nvidia.py`: the modprobe rule is read, and `tekne-nvidia-fbdev` prints 0 for a
   fake hybrid sysfs, 1 for a fake one with the NVIDIA GPU as the boot GPU, and 1 in
-  the VM.
+  the VM. TLP's file for a fake sysfs with two NVIDIA functions behind a root port
+  lists both functions and the root port, and TLP reads all three.
 - ✅ (maintainer) The laptop runs the new packages: in hybrid mode, with an HDMI
-  monitor plugged in at boot, the idle GPU is `suspended` and `nvidia-drm` has
-  `fbdev=N`; a suspend with HDMI plugged in stays asleep until a key wakes it; the
+  monitor plugged in at boot, on battery and on AC, the idle GPU and its root port
+  are `suspended` and `nvidia-drm` has `fbdev=N`; a suspend with HDMI plugged in stays asleep until a key wakes it; the
   lid and the power button wake it; and `/proc/cmdline` has the parameter.
 
 **Phase 19: docs and the 0.4 release.** Not started.

@@ -219,8 +219,8 @@ minutes and needs about 1 GiB, then sets it up for Tekne. Reboot afterwards.
   driver doesn't survive returning from a hibernation without a fresh boot; at
   critical battery the laptop hibernates instead (DEC-041).
 - The idle GPU powers off on AC too. TLP keeps devices powered when plugged
-  in, so `tekne-nvidia` lists the GPU's PCI functions in
-  `/etc/tlp.d/50-tekne-nvidia.conf`, which TLP reads at boot and at every
+  in, so `tekne-nvidia` lists the GPU's PCI functions and the bridges above them
+  in `/etc/tlp.d/50-tekne-nvidia.conf`, which TLP reads at boot and at every
   power-source change (DEC-041). A `RUNTIME_PM_ENABLE` of your own in
   `/etc/tlp.conf` replaces it. If the GPU's PCI addresses ever change,
   `sudo dpkg-reconfigure tekne-nvidia` rewrites the file.
