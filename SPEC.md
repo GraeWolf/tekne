@@ -907,7 +907,7 @@ comes after Phases 21–23 (M4). Maintainer's answers for its first trial
 7.3 kernels the idle GPU never powers off, an NVIDIA bug fixed in a driver not yet
 in its Debian repository (DEC-041). The trial goes on on 7.2.11 (§10.11, G1–G3). The trial
 passed on 2026-12-13, and found two bugs that an HDMI monitor causes in hybrid mode
-too, which go to Phase 27 first (§10.11, H5–H9).
+too, which went to Phase 27 first (§10.11, H5–H9), complete on 2026-12-20.
 An opt-in mode in which the NVIDIA GPU drives the panel and the HDMI port
 (DEC-048). The trial by hand (DEC-041's History, 2026-11-26) leaves one open question,
 which comes first:
