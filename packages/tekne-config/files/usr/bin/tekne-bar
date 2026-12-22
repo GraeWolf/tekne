@@ -47,13 +47,25 @@ monitors="$(polybar --list-monitors 2>/dev/null)"
 primary="$(printf '%s\n' "${monitors}" | grep -m 1 '(primary)' | cut -d: -f1)"
 [ -n "${primary}" ] || primary="$(printf '%s\n' "${monitors}" | head -n 1 | cut -d: -f1)"
 
+# A bar that outlives SIGTERM by two seconds is killed, or the new bars would
+# start beside it (Phase 16's race with polybar's own reload on a monitor change).
+killed=
 pkill -u "$(id -u)" -x polybar
 for _ in $(seq 20); do
 	pgrep -u "$(id -u)" -x polybar >/dev/null || break
 	sleep 0.1
 done
+if pgrep -u "$(id -u)" -x polybar >/dev/null; then
+	pkill -KILL -u "$(id -u)" -x polybar
+	killed=yes
+	for _ in $(seq 10); do
+		pgrep -u "$(id -u)" -x polybar >/dev/null || break
+		sleep 0.1
+	done
+fi
 
 : >"${log}"
+[ -n "${killed}" ] && echo "tekne-bar: killed a bar that outlived SIGTERM by 2 s" >>"${log}"
 start() {
 	right="${modules}"
 	[ "$1" = "${primary}" ] && right="${right} tray"

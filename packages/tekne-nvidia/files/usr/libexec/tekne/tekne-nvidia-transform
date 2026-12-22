@@ -1,0 +1,51 @@
+#!/bin/sh
+# The workaround for NVIDIA's blank outputs (DEC-048). In the GPU MUX's NVIDIA
+# mode, NVIDIA's kernel driver shows nothing on an output scanned out from
+# partway into X's shared framebuffer, so only the output at the desktop's
+# top-left corner has a picture. A tenth-of-a-pixel xrandr transform with
+# nearest filtering gives an output its own buffer, and the picture stays
+# upright and sharp; xrandr then reports it one pixel wider.
+#
+# tekne-bar-watch (tekne-config) runs this at login and whenever monitors come
+# or go. It transforms every enabled output that doesn't start at the top-left
+# corner and has no transform yet. Outside the NVIDIA mode it does nothing.
+# It goes once NVIDIA fixes the cause.
+#   tekne-nvidia-transform
+# TEKNE_SYS replaces /sys, for tests.
+sys=${TEKNE_SYS:-/sys}
+
+nvidia_mode=
+for d in "${sys}"/bus/pci/devices/*; do
+	[ "$(cat "${d}/vendor" 2>/dev/null)" = 0x10de ] || continue
+	[ "$(cat "${d}/boot_vga" 2>/dev/null)" = 1 ] && nvidia_mode=yes
+done
+[ -n "${nvidia_mode}" ] || exit 0
+
+# xrandr --verbose: an output's line ("HDMI-1 connected 2560x1440+2560+0 (0x4b)
+# normal ...") and, indented below it, its transform's first row
+# ("Transform: 1.000000 0.000000 0.000000"), the identity's when it has none.
+xrandr --verbose 2>/dev/null | awk '
+	function done() {
+		if (name != "" && !transformed) print name
+		name = ""
+	}
+	/^[^ \t]/ {
+		done()
+		if ($2 != "connected") next
+		for (i = 3; i <= NF; i++) {
+			if ($i ~ /^[0-9]+x[0-9]+\+[0-9]+\+[0-9]+$/) {
+				split($i, g, "+")
+				if (g[2] != 0 || g[3] != 0) name = $1
+				break
+			}
+		}
+		transformed = 0
+		next
+	}
+	$1 == "Transform:" && name != "" {
+		if ($2 + 0 != 1 || $3 + 0 != 0 || $4 + 0 != 0) transformed = 1
+	}
+	END { done() }
+' | while read -r output; do
+	xrandr --output "${output}" --transform 1,0,0.1,0,1,0,0,0,1 --filter nearest
+done

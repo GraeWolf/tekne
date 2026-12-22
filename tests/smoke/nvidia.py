@@ -18,13 +18,15 @@ is checked on real hardware (docs/testing.md).
      nvidia-persistenced wasn't installed, and that no systemd package was.
      The postinst writes TLP's file for the GPU's functions (DEC-041) only
      with an NVIDIA device: none here, and a fake sysfs checks what it writes.
+     tekne-gpu-mode finds no GPU MUX and switches nothing; a fake MUX checks
+     it, and Tekne's xserverrc replaces xinit's (DEC-048).
   3. Reboot and run install.py's checks: installed-checks.sh (which also
      checks there's no systemd package), hibernate and resume. With the
      packages installed, elogind must report no hybrid sleep and UPower must
      hibernate at critical battery instead (DEC-041).
   4. Remove it the documented way (tekne-nvidia-remove) and check nothing of
      the driver is left: no NVIDIA package, no NVIDIA source, no nouveau
-     blacklist, no TLP file. A plain "apt purge --autoremove" isn't enough
+     blacklist, no TLP file, and xinit's own xserverrc back. A plain "apt purge --autoremove" isn't enough
      (see the script).
   5. Reboot and run install.py's checks again.
 
@@ -104,6 +106,30 @@ echo "FBDEV_HYBRID=$(/usr/libexec/tekne/tekne-nvidia-fbdev "$fake")"
 echo 1 > "$fake/0000:01:00.0/boot_vga"; echo 0 > "$fake/0000:06:00.0/boot_vga"
 echo "FBDEV_NVIDIA=$(/usr/libexec/tekne/tekne-nvidia-fbdev "$fake")"
 echo "FBDEV_REAL=$(/usr/libexec/tekne/tekne-nvidia-fbdev)"
+# DEC-048: the GPU MUX's NVIDIA mode. The VM has no MUX, so tekne-gpu-mode says
+# so and switches nothing. A fake MUX, booted in the NVIDIA mode without
+# NVIDIA's driver bound, checks status, switching back to hybrid, and refusing
+# the NVIDIA mode without the driver.
+echo "GPU_MODE=$(tekne-gpu-mode status)"
+tekne-gpu-mode nvidia >/dev/null 2>&1; echo "GPU_MODE_NVIDIA=$?"
+fm=/tmp/nv/mux; mux=$fm/class/firmware-attributes/asus-armoury/attributes/gpu_mux_mode
+mkdir -p "$mux" "$fm/bus/pci/devices/0000:01:00.0" /tmp/nv/run
+echo 0 > "$mux/current_value"
+echo 0x10de > "$fm/bus/pci/devices/0000:01:00.0/vendor"
+echo 0x030000 > "$fm/bus/pci/devices/0000:01:00.0/class"
+echo 1 > "$fm/bus/pci/devices/0000:01:00.0/boot_vga"
+gm() { TEKNE_SYS=$fm TEKNE_RUN=/tmp/nv/run tekne-gpu-mode "$@"; }
+echo "MUX_STATUS=$(gm status | tr '\n' ';')"
+gm hybrid >/dev/null; echo "MUX_HYBRID=$?,$(cat "$mux/current_value")"
+gm nvidia >/dev/null 2>&1; echo "MUX_NVIDIA=$?,$(cat "$mux/current_value")"
+# Tekne's xserverrc replaces xinit's, which is diverted aside.
+echo "XSERVERRC=$(readlink /etc/X11/xinit/xserverrc),$(dpkg-divert --listpackage /etc/X11/xinit/xserverrc),$([ -x /usr/share/tekne/diverted/xserverrc ] && echo diverted || echo missing)"
+echo "NVIDIA_MODE_CONF=$([ -r /etc/X11/tekne-nvidia-mode.conf ] && echo present || echo missing)"
+# Without an NVIDIA boot GPU it starts X exactly as xinit's does. The VM runs no
+# X here, so both run with X replaced by echo.
+x() { sed 's#exec /usr/bin/X#echo /usr/bin/X#' "$1" | sh -s -- :0 vt1; }
+a=$(x /usr/share/tekne/nvidia/xserverrc); b=$(x /usr/share/tekne/diverted/xserverrc)
+echo "XSERVERRC_CMD=$([ -n "$a" ] && [ "$a" = "$b" ] && echo same || echo "differs: $a / $b")"
 """
 
 PURGE_GUEST = r"""
@@ -123,6 +149,8 @@ echo "LEFT=$(dpkg-query -W -f '${Package} ${db:Status-Status}\n' '*nvidia*' 2>/d
 echo "NVIDIA_SOURCE=$([ -e /etc/apt/sources.list.d/tekne-nvidia.sources ] && echo present || echo gone)"
 echo "BLACKLIST=$(grep -ls 'blacklist nouveau' /etc/modprobe.d/*.conf | tr '\n' ' ')"
 echo "TLP_CONF=$([ -e /etc/tlp.d/50-tekne-nvidia.conf ] && echo present || echo gone)"
+# xinit's own xserverrc is back (DEC-048).
+echo "XSERVERRC=$([ -L /etc/X11/xinit/xserverrc ] && echo link || echo file),$(dpkg-divert --listpackage /etc/X11/xinit/xserverrc | grep . || echo undiverted)"
 # If anything is left, say why: manual marks, and what apt's autoremover
 # follows to reach nvidia-driver.
 if dpkg-query -W -f '${db:Status-Status}' nvidia-driver 2>/dev/null | grep -qx installed; then
@@ -229,7 +257,13 @@ def main():
                       ("TLP_CONF", "absent"), ("TLP_FAKE", 'RUNTIME_PM_ENABLE+="01:00.0 01:00.1 00:01.1"'),
                       ("TLP_READ", "01:00.0 01:00.1 00:01.1"), ("TLP_REAL", "absent"),
                       ("FBDEV_RULE", "present"), ("FBDEV_HYBRID", "0"), ("FBDEV_NVIDIA", "1"),
-                      ("FBDEV_REAL", "1")]:
+                      ("FBDEV_REAL", "1"),
+                      ("GPU_MODE", "This machine has no GPU MUX: there's only one mode."),
+                      ("GPU_MODE_NVIDIA", "1"),
+                      ("MUX_STATUS", "mode now: nvidia;after a reboot: nvidia;"),
+                      ("MUX_HYBRID", "0,1"), ("MUX_NVIDIA", "1,1"),
+                      ("XSERVERRC", "/usr/share/tekne/nvidia/xserverrc,tekne-nvidia,diverted"),
+                      ("NVIDIA_MODE_CONF", "present"), ("XSERVERRC_CMD", "same")]:
         got = r.get(key)
         if key == "PERSISTENCED" and got == "not-installed":
             got = "absent"
@@ -250,7 +284,8 @@ def main():
             problems.append(f"purge: {err}")
             r = {}
         for key, want in [("TLP_BEFORE", "present"), ("PURGE", "ok"), ("LEFT", ""),
-                          ("NVIDIA_SOURCE", "gone"), ("BLACKLIST", ""), ("TLP_CONF", "gone")]:
+                          ("NVIDIA_SOURCE", "gone"), ("BLACKLIST", ""), ("TLP_CONF", "gone"),
+                          ("XSERVERRC", "file,undiverted")]:
             if r and r.get(key, "").strip() != want:
                 problems.append(f"purge: {key}: got {r.get(key)!r}, want {want!r}")
         if problems and r:

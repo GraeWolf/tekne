@@ -3,9 +3,18 @@
 # autostart turns on auto_detect_monitors, so they follow xrandr: a monitor
 # turned on gets its own bar, and one turned off takes its bar with it. Runs
 # until herbstluftwm exits.
+#
+# With tekne-nvidia, it also runs tekne-nvidia-transform at login and before
+# each restart: in the GPU MUX's NVIDIA mode that gives outputs away from the
+# desktop's top-left corner the transform that makes them show a picture
+# (DEC-048). Elsewhere that does nothing.
 #   tekne-bar-watch
+transform=/usr/libexec/tekne/tekne-nvidia-transform
+[ -x "${transform}" ] && "${transform}"
 herbstclient watch monitors.count || exit 1
 # Each hook is "attribute_changed", the attribute, its old and its new value.
 herbstclient --idle attribute_changed | while read -r _ attr _; do
-	[ "${attr}" = monitors.count ] && tekne-bar
+	[ "${attr}" = monitors.count ] || continue
+	[ -x "${transform}" ] && "${transform}"
+	tekne-bar
 done

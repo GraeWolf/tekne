@@ -27,5 +27,11 @@ Description: NVIDIA's display driver, set up for Tekne (opt-in)
  from a hibernation without a fresh boot; at critical battery, UPower then
  hibernates instead.
  .
+ On ASUS laptops with a GPU MUX, "sudo tekne-gpu-mode nvidia" and a reboot
+ switch to the NVIDIA mode, in which the NVIDIA GPU drives the panel and every
+ port, HDMI among them; "sudo tekne-gpu-mode hybrid" switches back. In it, X
+ drives the NVIDIA GPU with modesetting, through Tekne's xserverrc, which
+ diverts xinit's.
+ .
  Open kernel modules only: Turing (GTX 16xx, RTX 20xx) and newer GPUs.
  "sudo tekne-nvidia-remove" removes it and the driver, back to nouveau.

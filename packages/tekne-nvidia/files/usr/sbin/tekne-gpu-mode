@@ -1,0 +1,127 @@
+#!/bin/sh
+# Switches the GPU MUX of ASUS laptops that have one (DEC-048):
+#   sudo tekne-gpu-mode nvidia    the NVIDIA GPU drives the panel and every port
+#   sudo tekne-gpu-mode hybrid    the integrated GPU drives the panel (default)
+#   tekne-gpu-mode status         the mode in use, and the mode after a reboot
+# The MUX changes only at boot, so a switch takes effect at the next reboot,
+# which the user starts. "nvidia" refuses without a MUX or without NVIDIA's
+# driver, for the running kernel and every other installed one, since X has
+# no GPU to start on without it. "hybrid" is always allowed: it's the way back
+# from tty2 if X doesn't start in the NVIDIA mode.
+#
+# The MUX is the firmware's gpu_mux_mode, through asus-armoury or asus-nb-wmi:
+# 0 is the NVIDIA mode, 1 hybrid. The mode in use is read from which GPU the
+# firmware booted on. TEKNE_SYS replaces /sys and TEKNE_RUN /run, for tests.
+set -eu
+
+sys=${TEKNE_SYS:-/sys}
+record=${TEKNE_RUN:-/run}/tekne-gpu-mode
+
+# The MUX's file, or nothing.
+mux=
+for f in "${sys}/class/firmware-attributes/asus-armoury/attributes/gpu_mux_mode/current_value" \
+	"${sys}/devices/platform/asus-nb-wmi/gpu_mux_mode"; do
+	if [ -r "${f}" ]; then
+		mux=${f}
+		break
+	fi
+done
+
+# The NVIDIA GPU (PCI class 0x03xxxx, vendor 0x10de), or nothing.
+gpu=
+for d in "${sys}"/bus/pci/devices/*; do
+	[ "$(cat "${d}/vendor" 2>/dev/null)" = 0x10de ] || continue
+	case "$(cat "${d}/class" 2>/dev/null)" in
+	0x03*) gpu=${d}; break ;;
+	esac
+done
+
+mode_of() {
+	case "$1" in
+	0) echo nvidia ;;
+	1) echo hybrid ;;
+	*) echo "unknown ($1)" ;;
+	esac
+}
+
+now() {
+	if [ -n "${gpu}" ] && [ "$(cat "${gpu}/boot_vga" 2>/dev/null)" = 1 ]; then
+		echo nvidia
+	else
+		echo hybrid
+	fi
+}
+
+# The mode after the next boot: what this command last wrote during this boot
+# (/run is cleared at every boot), or else the MUX's own setting.
+next() {
+	if [ -r "${record}" ]; then
+		cat "${record}"
+	else
+		mode_of "$(cat "${mux}")"
+	fi
+}
+
+status() {
+	if [ -z "${mux}" ]; then
+		echo "This machine has no GPU MUX: there's only one mode."
+		return 0
+	fi
+	echo "mode now: $(now)"
+	echo "after a reboot: $(next)"
+}
+
+# Every installed kernel needs NVIDIA's kernel modules, or X has no GPU to start
+# on in the NVIDIA mode after booting it.
+check_driver() {
+	if [ -z "${gpu}" ] || [ "$(basename "$(readlink "${gpu}/driver" 2>/dev/null)")" != nvidia ]; then
+		echo "NVIDIA's driver isn't running on the NVIDIA GPU: not switching." >&2
+		return 1
+	fi
+	for k in /boot/vmlinuz-*; do
+		[ -e "${k}" ] || continue
+		v=${k#/boot/vmlinuz-}
+		if ! ls /lib/modules/"${v}"/updates/dkms/nvidia-drm.ko* >/dev/null 2>&1; then
+			echo "Kernel ${v} has no NVIDIA module: not switching (dkms status says why)." >&2
+			return 1
+		fi
+	done
+}
+
+switch() {
+	want=$1
+	if [ -z "${mux}" ]; then
+		echo "This machine has no GPU MUX: nothing to switch." >&2
+		return 1
+	fi
+	if [ "$(id -u)" != 0 ] && [ -z "${TEKNE_SYS:-}" ]; then
+		echo "Run this with sudo." >&2
+		return 1
+	fi
+	if [ "${want}" = nvidia ]; then
+		check_driver
+		value=0
+	else
+		value=1
+	fi
+	if [ "$(next)" = "${want}" ]; then
+		echo "Already set to ${want} mode."
+	else
+		echo "${value}" > "${mux}"
+		echo "${want}" > "${record}"
+		sync
+		echo "Set to ${want} mode."
+	fi
+	if [ "$(now)" != "${want}" ]; then
+		echo "Reboot to switch: sudo reboot"
+	fi
+}
+
+case "${1:-status}" in
+status) status ;;
+nvidia | hybrid) switch "$1" ;;
+*)
+	echo "Usage: tekne-gpu-mode [status], or sudo tekne-gpu-mode nvidia|hybrid" >&2
+	exit 2
+	;;
+esac

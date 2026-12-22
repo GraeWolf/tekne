@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+# DEC-048: Tekne's xserverrc adds X's NVIDIA-mode setup when the NVIDIA GPU is
+# the boot GPU. xinit's own copy is diverted aside, which works whether xinit
+# is installed first or later.
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+	mkdir -p /usr/share/tekne/diverted
+	dpkg-divert --package tekne-nvidia --add --rename \
+		--divert /usr/share/tekne/diverted/xserverrc /etc/X11/xinit/xserverrc
+fi
+
+#DEBHELPER#

@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+# DEC-048: without NVIDIA's driver, the NVIDIA mode has no GPU for X. So
+# removing tekne-nvidia while the MUX is set to it sets it back to hybrid,
+# from the next boot.
+if [ "$1" = remove ] && [ -x /usr/sbin/tekne-gpu-mode ]; then
+	if /usr/sbin/tekne-gpu-mode status | grep -qx 'after a reboot: nvidia'; then
+		/usr/sbin/tekne-gpu-mode hybrid || true
+	fi
+fi
+
+#DEBHELPER#

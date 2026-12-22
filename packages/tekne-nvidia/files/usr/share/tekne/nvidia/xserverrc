@@ -1,0 +1,20 @@
+#!/bin/sh
+# Tekne's xserverrc (DEC-048), which startx runs to start X. tekne-nvidia
+# diverts xinit's /etc/X11/xinit/xserverrc to /usr/share/tekne/diverted/ and
+# links this in its place; a ~/.xserverrc of your own still replaces it.
+#
+# In the MUX's NVIDIA mode (the NVIDIA GPU is the boot GPU, with NVIDIA's
+# kernel driver bound) X also reads /etc/X11/tekne-nvidia-mode.conf, which has
+# it drive the NVIDIA GPU with modesetting instead of NVIDIA's DDX. Otherwise X
+# starts exactly as xinit's own xserverrc starts it.
+conf=tekne-nvidia-mode.conf
+for d in /sys/bus/pci/devices/*; do
+	[ "$(cat "${d}/vendor" 2>/dev/null)" = 0x10de ] || continue
+	[ "$(cat "${d}/boot_vga" 2>/dev/null)" = 1 ] || continue
+	[ "$(basename "$(readlink "${d}/driver")")" = nvidia ] || continue
+	[ -r "/etc/X11/${conf}" ] || continue
+	# A relative -config is looked up in /etc/X11 (xorg.conf(5)), and it's the
+	# only kind X accepts when it doesn't run as root.
+	exec /usr/bin/X -nolisten tcp -config "${conf}" "$@"
+done
+exec /usr/bin/X -nolisten tcp "$@"

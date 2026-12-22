@@ -228,8 +228,41 @@ minutes and needs about 1 GiB, then sets it up for Tekne. Reboot afterwards.
   framebuffer console (`fbdev=0`), which would otherwise light a monitor plugged into
   the NVIDIA GPU at boot and keep the GPU on. `/usr/libexec/tekne/tekne-nvidia-fbdev`
   decides, and `/etc/modprobe.d/tekne-nvidia.conf` asks it (DEC-041).
-- Known limitation: outputs wired to the NVIDIA GPU (often HDMI) don't work;
-  outputs on the integrated GPU do.
+- In hybrid mode, outputs wired to the NVIDIA GPU (often HDMI) don't work;
+  outputs on the integrated GPU do. ASUS laptops with a GPU MUX can switch to
+  the NVIDIA mode instead (below).
+
+#### The NVIDIA mode (ASUS laptops with a GPU MUX)
+
+Some ASUS laptops, the ROG Zephyrus G15 among them, have a GPU MUX: a switch in
+the firmware that wires the panel to the NVIDIA GPU instead of the integrated one.
+In the NVIDIA mode the NVIDIA GPU drives the panel and every port, HDMI included;
+it stays on for the whole session, so the battery lasts less. Hybrid mode stays
+the default (DEC-048). The MUX changes only at boot:
+
+```sh
+tekne-gpu-mode                 # the mode now, and after a reboot
+sudo tekne-gpu-mode nvidia     # then reboot
+sudo tekne-gpu-mode hybrid     # then reboot, to switch back
+```
+
+`tekne-gpu-mode nvidia` refuses without a MUX, or unless every installed kernel
+has NVIDIA's module. If X doesn't start in the NVIDIA mode, press `Ctrl+Alt+F2`,
+log in, run `sudo tekne-gpu-mode hybrid` and reboot.
+
+- X drives the NVIDIA GPU with `modesetting`, not NVIDIA's own X driver, which
+  can't drive outputs. Tekne's `xserverrc`, which replaces xinit's (diverted to
+  `/usr/share/tekne/diverted/xserverrc`), passes `/etc/X11/tekne-nvidia-mode.conf`
+  to X only in this mode. A `~/.xserverrc` of your own replaces Tekne's.
+- Monitors connected at login are turned on; one plugged in later is turned on
+  with `xrandr` or arandr, as in hybrid mode. Each gets its own bar.
+- NVIDIA's driver shows nothing on an output that doesn't start at the desktop's
+  top-left corner. Until NVIDIA fixes it, `tekne-bar-watch` gives every such output
+  a tenth-of-a-pixel `xrandr` transform, which brings its picture back; `xrandr`
+  then reports it one pixel wider.
+- `tekne-prime-run` still works, though everything already runs on the NVIDIA GPU.
+- Removing `tekne-nvidia` while the MUX is set to the NVIDIA mode sets it back to
+  hybrid, from the next boot.
 
 To go back to `nouveau`, remove the driver with `tekne-nvidia-remove`, then
 reboot. It purges both packages and everything built from the driver's source

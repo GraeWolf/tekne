@@ -130,9 +130,19 @@ in QEMU (`tests/smoke/nvidia.py`), but only real hardware can check the driver:
    shows `critical-action: Hibernate` (DEC-041).
 6. **A kernel upgrade:** after `apt upgrade` brings a new backports kernel, DKMS
    builds the module for it (step 1 after rebooting).
-7. **External monitors:** outputs wired to the integrated GPU work. Outputs wired to
-   the NVIDIA GPU (often HDMI) don't yet (DEC-041); note which ones.
-8. **Back to nouveau:** `sudo tekne-nvidia-remove`, then reboot. `nouveau` is
+7. **External monitors:** in hybrid mode, outputs wired to the integrated GPU work.
+   Outputs wired to the NVIDIA GPU (often HDMI) don't (DEC-041); note which ones.
+8. **The NVIDIA mode,** on ASUS laptops with a GPU MUX (DEC-048), with a monitor on
+   the NVIDIA GPU's port (often HDMI): `tekne-gpu-mode` says `hybrid` for both lines;
+   `sudo tekne-gpu-mode nvidia` says to reboot, and `tekne-gpu-mode` then says
+   `nvidia` after a reboot. After the reboot, `tekne-gpu-mode` says `nvidia` now; X's
+   log (`~/.local/state/xorg/Xorg.0.log`) shows `modesetting` on the NVIDIA GPU and
+   no NVIDIA X driver loaded; the desktop is on the panel, and the monitor, on at
+   login (or turned on later with `xrandr --output HDMI-1 --auto --right-of eDP-1`),
+   shows a picture and its own bar while the tray stays on the panel. `tekne-prime-run glxinfo -B` still
+   reports NVIDIA. Suspend and hibernate resume with both screens. Then
+   `sudo tekne-gpu-mode hybrid` and a reboot: everything as in steps 2–4.
+9. **Back to nouveau:** `sudo tekne-nvidia-remove`, then reboot. `nouveau` is
    loaded again, and `dpkg -l '*nvidia*'` lists only `firmware-nvidia-graphics`.
 
 ### Autologin after the LUKS passphrase

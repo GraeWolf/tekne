@@ -6,4 +6,11 @@ if [ "$1" = remove ] || [ "$1" = purge ]; then
 	rm -f /etc/tlp.d/50-tekne-nvidia.conf
 fi
 
+if [ "$1" = remove ] || [ "$1" = abort-install ] || [ "$1" = disappear ]; then
+	# xinit's own xserverrc comes back (DEC-048).
+	dpkg-divert --package tekne-nvidia --remove --rename \
+		--divert /usr/share/tekne/diverted/xserverrc /etc/X11/xinit/xserverrc
+	rmdir /usr/share/tekne/diverted 2>/dev/null || true
+fi
+
 #DEBHELPER#

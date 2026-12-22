@@ -908,6 +908,9 @@ comes after Phases 21–23 (M4). Maintainer's answers for its first trial
 in its Debian repository (DEC-041). The trial goes on on 7.2.11 (§10.11, G1–G3). The trial
 passed on 2026-12-13, and found two bugs that an HDMI monitor causes in hybrid mode
 too, which went to Phase 27 first (§10.11, H5–H9), complete on 2026-12-20.
+Maintainer's answers for the package (2026-12-21, Q4–Q6): `tekne-gpu-mode hybrid`
+needs no NVIDIA driver, removing `tekne-nvidia` sets the MUX back to hybrid, and the
+transform ships in `tekne-nvidia` for `tekne-bar-watch` to run (DEC-048).
 An opt-in mode in which the NVIDIA GPU drives the panel and the HDMI port
 (DEC-048). The trial by hand (DEC-041's History, 2026-11-26) leaves one open question,
 which comes first:
@@ -919,11 +922,36 @@ which comes first:
   `AutoAddGPU`) in a configuration `startx` passes only in the NVIDIA mode.
 - `tekne-gpu-mode` and the X setup in `tekne-nvidia`, and the transform workaround
   in `tekne-bar-watch` (DEC-048). DEC-041, docs/customizing.md and docs/testing.md.
+  Built on 2026-12-21:
+  - `/usr/sbin/tekne-gpu-mode [status|nvidia|hybrid]` reads the MUX from
+    `asus-armoury` or `asus-nb-wmi`, the mode in use from the GPU the firmware
+    booted on, and the mode after a reboot from what it last wrote (in `/run`) or
+    the MUX itself. `nvidia` refuses without a MUX, without NVIDIA's driver on the
+    GPU, or when an installed kernel lacks NVIDIA's module; `hybrid` refuses only
+    without a MUX, so it stays the way back from tty2. Removing `tekne-nvidia`
+    while the MUX is set to the NVIDIA mode sets it back to hybrid (its `prerm`).
+  - `tekne-nvidia` diverts xinit's `/etc/X11/xinit/xserverrc` to
+    `/usr/share/tekne/diverted/` and links its own,
+    `/usr/share/tekne/nvidia/xserverrc`, in its place: the trial's `~/.xserverrc`,
+    passing `-config tekne-nvidia-mode.conf` only when the NVIDIA GPU is the boot
+    GPU with NVIDIA's driver bound. `/etc/X11/tekne-nvidia-mode.conf` is the trial's
+    file.
+  - `/usr/libexec/tekne/tekne-nvidia-transform` (in `tekne-nvidia`) gives every
+    enabled output away from the desktop's top-left corner without a transform yet
+    the tenth-of-a-pixel transform, in the NVIDIA mode only. `tekne-bar-watch`
+    (`tekne-config`) runs it, when it's installed, at login and before each restart
+    of the bars.
+  - `tekne-bar` kills with `SIGKILL` any bar that outlives its `SIGTERM` by two
+    seconds, and says so in `bar.log` (H2).
 - A bug report upstream for the blank output (NVIDIA's `open-gpu-kernel-modules` or
   XLibre, whichever the trial points at), drafted by the agent and posted by the
   maintainer.
 - ✅ `nvidia.py` still passes: without a MUX (CI's VM) `tekne-gpu-mode` says so and
-  changes nothing, and X's setup is 0.3's.
+  changes nothing, and X's setup is 0.3's. A fake MUX booted in the NVIDIA mode
+  checks `status`, switching to hybrid, and refusing the NVIDIA mode without
+  NVIDIA's driver; Tekne's `xserverrc` replaces xinit's and, with no NVIDIA boot
+  GPU, starts X with the same command; after `tekne-nvidia-remove`, xinit's own is
+  back.
 - ✅ (maintainer) In the NVIDIA mode: the desktop on the panel, an HDMI monitor
   right of it with its own bar and a picture, `tekne-prime-run` still working, and
   suspend and hibernate resuming with both screens.
