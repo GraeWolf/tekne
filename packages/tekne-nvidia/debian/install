@@ -5,7 +5,7 @@ files/usr/bin/tekne-prime-run usr/bin/
 files/usr/sbin/tekne-nvidia-remove usr/sbin/
 files/usr/libexec/tekne/tekne-nvidia-tlp usr/libexec/tekne/
 files/usr/libexec/tekne/tekne-nvidia-fbdev usr/libexec/tekne/
-files/usr/sbin/tekne-gpu-mode usr/sbin/
+files/usr/bin/tekne-gpu-mode usr/bin/
 files/usr/libexec/tekne/tekne-nvidia-transform usr/libexec/tekne/
 files/usr/share/tekne/nvidia/xserverrc usr/share/tekne/nvidia/
 files/etc/X11/tekne-nvidia-mode.conf etc/X11/

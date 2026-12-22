@@ -923,13 +923,15 @@ which comes first:
 - `tekne-gpu-mode` and the X setup in `tekne-nvidia`, and the transform workaround
   in `tekne-bar-watch` (DEC-048). DEC-041, docs/customizing.md and docs/testing.md.
   Built on 2026-12-21:
-  - `/usr/sbin/tekne-gpu-mode [status|nvidia|hybrid]` reads the MUX from
+  - `/usr/bin/tekne-gpu-mode [status|nvidia|hybrid]` reads the MUX from
     `asus-armoury` or `asus-nb-wmi`, the mode in use from the GPU the firmware
     booted on, and the mode after a reboot from what it last wrote (in `/run`) or
     the MUX itself. `nvidia` refuses without a MUX, without NVIDIA's driver on the
     GPU, or when an installed kernel lacks NVIDIA's module; `hybrid` refuses only
     without a MUX, so it stays the way back from tty2. Removing `tekne-nvidia`
     while the MUX is set to the NVIDIA mode sets it back to hybrid (its `prerm`).
+    It was in `/usr/sbin` until the laptop check on 2026-12-22 found it out of
+    normal users' `PATH`, as Phase 14 found `tekne-autologin`.
   - `tekne-nvidia` diverts xinit's `/etc/X11/xinit/xserverrc` to
     `/usr/share/tekne/diverted/` and links its own,
     `/usr/share/tekne/nvidia/xserverrc`, in its place: the trial's `~/.xserverrc`,

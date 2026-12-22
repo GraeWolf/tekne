@@ -109,8 +109,9 @@ echo "FBDEV_REAL=$(/usr/libexec/tekne/tekne-nvidia-fbdev)"
 # DEC-048: the GPU MUX's NVIDIA mode. The VM has no MUX, so tekne-gpu-mode says
 # so and switches nothing. A fake MUX, booted in the NVIDIA mode without
 # NVIDIA's driver bound, checks status, switching back to hybrid, and refusing
-# the NVIDIA mode without the driver.
-echo "GPU_MODE=$(tekne-gpu-mode status)"
+# the NVIDIA mode without the driver. Status runs with a normal user's PATH,
+# which has no /usr/sbin.
+echo "GPU_MODE=$(PATH=/usr/local/bin:/usr/bin:/bin tekne-gpu-mode status)"
 tekne-gpu-mode nvidia >/dev/null 2>&1; echo "GPU_MODE_NVIDIA=$?"
 fm=/tmp/nv/mux; mux=$fm/class/firmware-attributes/asus-armoury/attributes/gpu_mux_mode
 mkdir -p "$mux" "$fm/bus/pci/devices/0000:01:00.0" /tmp/nv/run
