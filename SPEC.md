@@ -720,13 +720,14 @@ among them. Also:
 ### 10.7 Phases and acceptance criteria
 Phase numbers continue from §9.7.
 
-**Phase 16: the bar fits the hardware.** In progress. Maintainer's answers
+**Phase 16: the bar fits the hardware.** ✔ Complete (2026-12-23). Maintainer's answers
 (2026-11-06): the bar gets a brightness module where there's a backlight; the tray
 goes on the primary monitor only (polybar allows one); herbstluftwm's
 `auto_detect_monitors` is on, so monitors follow `xrandr`; and there's no external
 monitor for the laptop, so its multi-monitor check waits for Phase 18's HDMI port.
 Phase 18 didn't land, so on 2026-11-14 the maintainer moved that check to the USB-C
-port, with a borrowed monitor.
+port, with a borrowed monitor. On 2026-12-23 they moved it to the HDMI port in Phase
+24's NVIDIA mode.
 - `tekne-bar` and `tekne-bar-watch` in `tekne-config` (DEC-047): one polybar per
   monitor, with the battery, backlight, Wi-Fi and wired modules only where the
   hardware has them, the tray on the primary monitor, and the bars restarted when
@@ -747,20 +748,21 @@ port, with a borrowed monitor.
   2026-11-06 with `tekne-config` `0.4~rc1~dev131.gfb0805b`: `bar.log` showed one bar
   on `eDP-1` with `pulseaudio backlight wlan eth battery tray` and no polybar errors;
   the keys and scrolling changed the brightness, and a reload left one bar.
-- ✅ (maintainer) With a monitor on the USB-C port (DisplayPort, wired to the AMD
-  GPU), each screen has a bar and the tray stays on the laptop's panel; turning it
-  off leaves one. If that port turns out to be wired to the NVIDIA GPU, the check
-  comes back to the maintainer. Waiting (2026-11-14): the borrowed monitor's
-  USB-C-to-HDMI adapter wasn't detected on either USB-C port (no Type-C partner, no
-  connected output), and it couldn't be tried elsewhere. The maintainer put the
-  check aside until a working adapter or a USB-C monitor is at hand; QEMU's RandR
-  monitor covers it in CI meanwhile.
-- To fix before that check (found 2026-11-26, in Phase 24's trial with an HDMI
+- ✅ (maintainer) With an external monitor, each screen has a bar and the tray stays
+  on the laptop's panel; turning it off leaves one. Passed on 2026-12-23 on the HDMI
+  port in the NVIDIA mode (DEC-048), with `tekne-config` from `814db84`: two bars at
+  login; one on the panel, with the tray, after `xrandr --output HDMI-1 --off`; and
+  two again, with a picture on the monitor, after turning it back on. It was planned
+  for the USB-C port (DisplayPort, wired to the AMD GPU), but the borrowed monitor's
+  USB-C-to-HDMI adapter wasn't detected on either port (2026-11-14: no Type-C
+  partner, no connected output). So a monitor on USB-C is still untested.
+- Fixed in Phase 24 (found 2026-11-26, in its trial with an HDMI
   monitor): when a monitor was turned on, the panel's bar from login survived
   `tekne-bar`'s `pkill`, leaving two bars on the panel, the old one holding the
   tray. polybar's own `screenchange-reload = true` restarts it on the same RandR
-  change, so the two race. A second `tekne-bar` cleared it. Phase 24 fixes it,
-  since its HDMI check hits it (§10.11, H2).
+  change, so the two race. A second `tekne-bar` cleared it. Since Phase 24,
+  `tekne-bar` kills a bar that outlives its `SIGTERM` by two seconds (§10.11, H2);
+  it did so in the check above, leaving one bar.
 
 **Phase 17 (desktop): NVIDIA outputs.** Dropped on 2026-11-06 with the desktop
 (§10.6, X1). The root-X test and the `modesetting` trial were done on 2026-10-22 and
