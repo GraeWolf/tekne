@@ -77,8 +77,9 @@ new dependencies. Then reboot, which several of the fixes need. After that:
   hibernation that failed for lack of memory in 0.3 didn't recur in 0.4's checks,
   including one after three days of uptime.
 - With the lid closed, the development laptop's battery drains about 1.7% an hour.
-- XLibre was seen to abort as the laptop suspends (0.3); the session is then lost,
-  and tty1 asks for the password.
+- XLibre aborting as the laptop suspends, and the hard hangs, both listed under 0.3,
+  haven't been seen on the development laptop since 0.3's release. Their causes were
+  never found.
 - Secure Boot must be off (DEC-016), and NVIDIA's DKMS module is unsigned.
 - The installer takes a whole disk: no dual-boot or manual partitioning (DEC-005).
 - The artwork is a placeholder, and the console login greeting still names
