@@ -228,6 +228,11 @@ minutes and needs about 1 GiB, then sets it up for Tekne. Reboot afterwards.
   framebuffer console (`fbdev=0`), which would otherwise light a monitor plugged into
   the NVIDIA GPU at boot and keep the GPU on. `/usr/libexec/tekne/tekne-nvidia-fbdev`
   decides, and `/etc/modprobe.d/tekne-nvidia.conf` asks it (DEC-041).
+- After some boots with a monitor plugged into the NVIDIA GPU, the idle GPU stays on
+  anyway, which shortens battery life. The cause isn't known yet (DEC-041). To check,
+  read `/sys/bus/pci/devices/0000:01:00.0/power/runtime_status` (with your GPU's
+  address from `lspci`) after a minute idle. If it says `active`, reboot, with the
+  monitor unplugged if it happens again.
 - In hybrid mode, outputs wired to the NVIDIA GPU (often HDMI) don't work;
   outputs on the integrated GPU do. ASUS laptops with a GPU MUX can switch to
   the NVIDIA mode instead (below).

@@ -900,7 +900,8 @@ upstream's release tarball, packaged as `tekne-neovim` (DEC-050).
   it, `editor` stays nano, and the maintainer found the defaults working. No
   configuration of their own is set up yet; one is theirs to write, not a criterion.
 
-**Phase 24: HDMI through the GPU MUX.** In progress (started 2026-12-06). Planned on
+**Phase 24: HDMI through the GPU MUX.** ✔ Complete (2026-12-23). CI run 51171848374
+passed at `5baf581`, and the laptop check passed on 2026-12-23. Planned on
 2026-11-26, and the maintainer accepted every recommendation (§10.8, M1–M6); it
 comes after Phases 21–23 (M4). Maintainer's answers for its first trial
 (2026-12-06): §10.11, H1–H4. The trial's first step failed on 2026-12-12: on the
@@ -947,7 +948,7 @@ which comes first:
     seconds, and says so in `bar.log` (H2).
 - A bug report upstream for the blank output (NVIDIA's `open-gpu-kernel-modules` or
   XLibre, whichever the trial points at), drafted by the agent and posted by the
-  maintainer.
+  maintainer. Drafted on 2026-12-23 for NVIDIA, not posted yet.
 - ✅ `nvidia.py` still passes: without a MUX (CI's VM) `tekne-gpu-mode` says so and
   changes nothing, and X's setup is 0.3's. A fake MUX booted in the NVIDIA mode
   checks `status`, switching to hybrid, and refusing the NVIDIA mode without
@@ -956,9 +957,18 @@ which comes first:
   back.
 - ✅ (maintainer) In the NVIDIA mode: the desktop on the panel, an HDMI monitor
   right of it with its own bar and a picture, `tekne-prime-run` still working, and
-  suspend and hibernate resuming with both screens.
+  suspend and hibernate resuming with both screens. Passed on 2026-12-23 with
+  `tekne-nvidia` from `5baf581` and `tekne-config` from `814db84`, no trial files:
+  X ran on `modesetting` alone with `-config tekne-nvidia-mode.conf`, HDMI had the
+  transform, and two suspends slept until a key woke them.
 - ✅ (maintainer) Back in hybrid mode: everything as in Phase 20, so the idle GPU
-  is `suspended` on battery and on AC, and offload works.
+  is `suspended` on battery and on AC, and offload works. Passed on 2026-12-23, with
+  one known limitation: after the second and third switches back, the GPU, its audio
+  and its root port were `suspended` on battery, and offload worked after the second.
+  On AC, in an earlier hybrid boot, the GPU woke for 22 seconds when the charger was
+  plugged in and was `suspended` again. After the first switch back, and the reboot
+  that followed, the GPU stayed on. Four later boots with HDMI plugged in, two of
+  them after a switch back, didn't repeat it (DEC-041's known limitations).
 
 **Phase 25: a kernel log that survives a power-off.** ✔ Complete (2026-12-12). Maintainer's
 answers (2026-12-12, §10.12): rsyslog syncs kern.log to disk after each batch
@@ -1066,7 +1076,10 @@ Found in Phase 24's trial (kernel 7.2.11), and so in 0.3's hybrid mode too:
   off. On AC, TLP holds every PCI device on, and Phase 20 exempted only the GPU's
   own functions, so the GPU's root port stayed on. With the root port added to
   `RUNTIME_PM_ENABLE` by hand, the laptop booted on AC with HDMI: the GPU and the
-  root port `suspended`, and offload working.
+  root port `suspended`, and offload working. (Phase 24's laptop check on 2026-12-23
+  saw the GPU held on again after two of six boots on battery with HDMI, with the
+  root port on `auto`, so the root port may not have been the cause: DEC-041's known
+  limitations.)
 - `tekne-branding` ships `/etc/default/grub.d/tekne-asus-gpio-wake.cfg`, which adds
   the parameter only when the DMI board is ASUS's `GA503RM`, since GPIO 16 may be a
   real wake source on other AMD machines (DEC-047); its postinst already runs

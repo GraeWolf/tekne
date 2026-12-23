@@ -120,7 +120,8 @@ in QEMU (`tests/smoke/nvidia.py`), but only real hardware can check the driver:
    (DEC-041). Plugging in and unplugging change neither. The same with a monitor
    plugged into the NVIDIA GPU's port at boot: `nvidia-drm` says `fbdev` `N`
    (`/sys/module/nvidia_drm/parameters/fbdev`), and the GPU still powers off,
-   whether the laptop booted on battery or on AC.
+   whether the laptop booted on battery or on AC. After some of these boots it stays
+   on, a known limitation (DEC-041): note how often.
 4. **Suspend and hibernate,** on AC and on battery: the session resumes and every
    keyboard works. (ASUS N-KEY keyboards need DEC-044's hook, which tekne-config
    ships.) After a hibernation, suspend still works. With an HDMI monitor plugged
