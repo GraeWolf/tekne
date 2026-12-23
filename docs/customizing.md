@@ -266,6 +266,9 @@ log in, run `sudo tekne-gpu-mode hybrid` and reboot.
   a tenth-of-a-pixel `xrandr` transform, which brings its picture back; `xrandr`
   then reports it one pixel wider.
 - `tekne-prime-run` still works, though everything already runs on the NVIDIA GPU.
+- Closing the lid doesn't suspend while an external monitor is connected: elogind
+  counts the laptop as docked. To suspend anyway, use the power menu, or set
+  `HandleLidSwitchDocked=suspend` in a file in `/etc/elogind/logind.conf.d/`.
 - Removing `tekne-nvidia` while the MUX is set to the NVIDIA mode sets it back to
   hybrid, from the next boot.
 

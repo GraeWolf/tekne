@@ -649,7 +649,7 @@ alone (AGENTS.md).
    idle GPU must still power off on battery and offload must still work, or HDMI
    waits and DEC-041 records why. It waits: Phase 18 didn't land (2026-11-14). On
    2026-11-26 a trial found that HDMI works through the laptop's GPU MUX, with the
-   NVIDIA GPU driving every screen; Phase 24 plans it as an opt-in mode (DEC-048).
+   NVIDIA GPU driving every screen; Phase 24 built that as an opt-in mode (DEC-048).
 3. **The NVIDIA GPU powers off on AC (P7, DEC-041).** TLP keeps it on when plugged in.
    A fix matches the GPU and its audio function by device (DEC-047), without changing
    the AMD audio that shares `snd_hda_intel`. Done in Phase 20 (2026-11-26).
@@ -1116,7 +1116,8 @@ Found in Phase 24's trial (kernel 7.2.11), and so in 0.3's hybrid mode too:
   Three suspends with HDMI plugged in slept until a key, the power button and the
   lid woke them; GPIO 16 woke none of them.
 
-**Phase 19: docs and the 0.4 release.** Not started. Waits for an NVIDIA driver
+**Phase 19: docs and the 0.4 release.** In progress (started 2026-12-23): the docs and
+the CHANGELOG are drafted under "Unreleased". The release waits for an NVIDIA driver
 that powers the idle GPU off on the 7.3 kernels (620.85.02 or later in NVIDIA's
 Debian repository), installed on the laptop with Phase 20's check passing again on
 7.3 (DEC-041, §10.11, G2).

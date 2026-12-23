@@ -1,5 +1,89 @@
 # Changelog
 
+## Unreleased
+
+<!-- For the release commit: rename this heading (docs/building.md, "Release");
+fill in the kernel and driver versions under "Tested"; and drop the 7.3 kernel
+limitation once Phase 20's check has passed with NVIDIA 620.85.02 or later
+(DEC-041). -->
+
+Tekne 0.4 finishes the hybrid-graphics laptop (SPEC §10).
+- **HDMI works** on ASUS laptops whose HDMI port is wired to the NVIDIA GPU, in an
+  opt-in mode that takes a reboot.
+- **The idle NVIDIA GPU powers off on AC too,** not only on battery.
+- **Quieter sleep:** the development laptop no longer wakes with every 1% the
+  battery drops, or because a monitor is plugged in.
+- **A bar on every monitor,** showing only what the hardware has.
+- **neovim 0.12,** and a kernel log that survives a crash.
+
+Tested in CI on every build (BIOS and UEFI, plain and LUKS, hibernation
+included), and on the development laptop, an ASUS ROG Zephyrus G15 GA503RM (AMD
+and NVIDIA RTX 3060).
+
+**Upgrading from 0.3:**
+
+```sh
+sudo apt update && sudo apt upgrade
+```
+
+Use `apt`, not `apt-get upgrade`, which would hold `tekne-desktop` back for its
+new dependencies. Then reboot, which several of the fixes need. After that:
+- **Debian's neovim** is no longer used. Remove it with
+  `sudo apt remove neovim neovim-runtime`, then `sudo apt autoremove`.
+- **If you copied the herbstluftwm autostart,** yours still starts a single bar.
+  [docs/customizing.md](https://github.com/GraeWolf/tekne/blob/master/docs/customizing.md),
+  "The desktop session", says which lines to replace.
+- **If you installed rsyslog yourself,** Tekne's configuration replaces yours, and
+  only the kernel's log is written from then on. "Kernel log" in the same guide says
+  how to keep the others.
+
+### What's new
+- **HDMI through the GPU MUX** (DEC-048): on ASUS laptops with a GPU MUX and
+  `tekne-nvidia`, `sudo tekne-gpu-mode nvidia` and a reboot make the NVIDIA GPU
+  drive the panel and every port, HDMI included. `sudo tekne-gpu-mode hybrid`
+  switches back. Hybrid mode stays the default, because the NVIDIA mode keeps the
+  GPU on and shortens battery life.
+- **NVIDIA's idle GPU powers off on AC** (DEC-041): `tekne-nvidia` tells TLP to
+  leave the GPU, its audio and its PCI port on automatic power management.
+  `nvidia-drm` also no longer lights a monitor at boot in hybrid mode.
+- **The bar** (DEC-047): one per monitor, with the tray on the primary one. The
+  battery, brightness, Wi-Fi and wired modules appear only where the hardware has
+  them, and brightness is new.
+- **neovim 0.12** (DEC-050): `tekne-neovim` packages upstream's release, pinned by
+  checksum, in place of Excalibur's 0.10.
+- **A kernel log on disk** (DEC-049): installed systems keep `/var/log/kern.log`,
+  synced as it's written and rotated weekly.
+- **Packages:** `tekne-neovim`, `rsyslog`, `logrotate`, `cron`, `anacron`.
+
+### Fixed
+- **Wakes with the lid closed** (DEC-044, DEC-046): on laptops with the ASUS N-KEY
+  USB keyboard, each 1% the battery dropped woke the system through the old
+  keyboard port. That port no longer wakes it.
+- **Wakes with an HDMI monitor plugged in** (DEC-044): on the ASUS GA503RM, every
+  suspend ended at once. A kernel parameter, added on that model only, stops it.
+- **The built-in keyboard after a console switch** (DEC-044): ASUS N-KEY keyboards
+  stopped typing in X after `Ctrl+Alt+F2` and back.
+
+**Known limitations:**
+- On 7.3 kernels the idle NVIDIA GPU never powers off with NVIDIA's driver before
+  620.85.02 (DEC-041).
+- After some boots in hybrid mode with a monitor plugged into the NVIDIA GPU, the
+  idle GPU stays on, which shortens battery life. The cause isn't known.
+- In hybrid mode, monitors on the NVIDIA GPU still don't work, and laptops without
+  an ASUS GPU MUX have no other mode. Monitors on the development laptop's USB-C
+  ports haven't been tested.
+- Desktops with only an NVIDIA GPU haven't been tested with 0.4's `tekne-nvidia`.
+- With NVIDIA's driver, hybrid sleep is off (UPower hibernates instead). The
+  hibernation that failed for lack of memory in 0.3 didn't recur in 0.4's checks,
+  including one after three days of uptime.
+- With the lid closed, the development laptop's battery drains about 1.7% an hour.
+- XLibre was seen to abort as the laptop suspends (0.3); the session is then lost,
+  and tty1 asks for the password.
+- Secure Boot must be off (DEC-016), and NVIDIA's DKMS module is unsigned.
+- The installer takes a whole disk: no dual-boot or manual partitioning (DEC-005).
+- The artwork is a placeholder, and the console login greeting still names
+  Devuan (DEC-035).
+
 ## 0.3 (2026-10-24)
 
 Tekne 0.3 makes a hybrid-graphics laptop a daily driver (SPEC §9).

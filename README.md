@@ -19,12 +19,16 @@ Tekne 0.3 (SPEC §9) makes a hybrid-graphics laptop a daily driver:
   critical battery
 - an icon bar, floating pop-ups and shell defaults
 
-Tekne 0.4 (SPEC §10) is next: the laptop's NVIDIA GPU off on AC, steadier sleep
-and hibernation, a bar on every monitor, and a newer neovim.
+Tekne 0.4 (SPEC §10) is next. Its features are built, and the release waits for a
+fixed NVIDIA driver:
+- HDMI on ASUS laptops with a GPU MUX, as an opt-in mode
+- the idle NVIDIA GPU powered off on AC too
+- fewer wakes from sleep, and a kernel log on disk
+- a bar on every monitor, and neovim 0.12
 
 | Guide | For |
 |---|---|
-| [docs/customizing.md](docs/customizing.md) | Changing an installed Tekne: desktop, keybindings, theme, firewall, kernel, NVIDIA's driver, autologin |
+| [docs/customizing.md](docs/customizing.md) | Changing an installed Tekne: desktop, keybindings, theme, firewall, kernel, NVIDIA's driver and HDMI, autologin |
 | [docs/building.md](docs/building.md) | Building, testing and releasing the ISO, and where to change things |
 | [docs/testing.md](docs/testing.md) | The manual checklist for real hardware |
 | [docs/desktop-stack.md](docs/desktop-stack.md), [docs/installer.md](docs/installer.md) | How the desktop and the installer are designed |
@@ -117,8 +121,10 @@ too, so switching back is optional.
 
 ```sh
 sudo scripts/build.sh --packages-only     # about a minute
-sudo apt install ./out/packages/tekne-{apt-sources,branding,config,desktop}_*.deb
+sudo apt install ./out/packages/tekne-{apt-sources,branding,config,desktop,neovim}_*.deb
 ```
+
+If you use NVIDIA's driver, add `./out/packages/tekne-nvidia{,-repo}_*.deb`.
 
 A dev build sorts above the release it was built after and below the next
 one (DEC-032), so apt moves you on to that release once it's published.
